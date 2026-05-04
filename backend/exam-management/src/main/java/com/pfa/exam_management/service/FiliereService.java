@@ -1,7 +1,6 @@
 package com.pfa.exam_management.service;
 
 import com.pfa.exam_management.model.Filiere;
-import com.pfa.exam_management.model.Utilisateur;
 import com.pfa.exam_management.repository.FiliereRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
