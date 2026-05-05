@@ -1,5 +1,6 @@
 package com.pfa.exam_management.service;
 
+import com.pfa.exam_management.exception.ConflitExamenException;
 import com.pfa.exam_management.model.Examen;
 import com.pfa.exam_management.repository.ExamenRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,7 @@ public class ExamenService {
         System.out.println("Filiere ID : " + nouvelExamen.getFiliere().getId());
         System.out.println("Date : " + nouvelExamen.getDateExamen());
 
+        // 1. Récupère tous les examens du même jour et de la même filière
         List<Examen> examensExistants = examenRepository
                 .findByFiliereIdAndDateExamen(
                         nouvelExamen.getFiliere().getId(),
@@ -62,12 +64,6 @@ public class ExamenService {
                 );
 
         System.out.println("Examens trouvés : " + examensExistants.size());
-        // 1. Récupère tous les examens du même jour et de la même filière
-        List<Examen> examensExistants = examenRepository
-                .findByFiliereIdAndDateExamen(
-                        nouvelExamen.getFiliere().getId(),
-                        nouvelExamen.getDateExamen()
-                );
 
         // 2. Calcule l'heure de fin du nouvel examen
         LocalTime finNouvel = nouvelExamen.getHeureDebut()

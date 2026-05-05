@@ -35,4 +35,7 @@ public class Examen {
     @ManyToOne
     @JoinColumn(name = "filiere_id")
     private Filiere filiere;
+    @ManyToOne
+    @JoinColumn(name = "planning_id")
+    private Planning planning;
 }

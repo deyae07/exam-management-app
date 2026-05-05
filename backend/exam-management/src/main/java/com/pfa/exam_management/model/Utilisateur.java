@@ -28,7 +28,9 @@ public class Utilisateur {
     private Role role;
     @Column(nullable = false)
     private boolean active=true;
-
+    @ManyToOne
+    @JoinColumn(name = "filiere_id")
+    private Filiere filiere;
 
 
 

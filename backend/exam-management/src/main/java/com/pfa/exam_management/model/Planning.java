@@ -5,6 +5,8 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "planning")
@@ -22,5 +24,6 @@ public class Planning {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutExamen statut;
-
+    @OneToMany(mappedBy = "planning", cascade = CascadeType.ALL)
+    private List<Examen> examens = new ArrayList<>();
 }
