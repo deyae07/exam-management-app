@@ -4,6 +4,7 @@ import com.pfa.exam_management.exception.ConflitExamenException;
 import com.pfa.exam_management.model.Examen;
 import com.pfa.exam_management.repository.ExamenRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalTime;
@@ -15,7 +16,11 @@ public class ExamenService {
 
     @Autowired
     private ExamenRepository examenRepository;
+    @Autowired
+    private NotificationService notificationService;
 
+    @Value("${admin.email}")
+    private String adminEmail;
     public List<Examen> getAllExamens() {
         return examenRepository.findAll();
     }
@@ -79,7 +84,11 @@ public class ExamenService {
                             finNouvel.isAfter(existant.getHeureDebut());
 
             if (chevauchement) {
-                throw new RuntimeException(
+                notificationService.envoyerAlertConflit(
+                        adminEmail,
+                        "Conflit avec l'examen : " + existant.getTitre()
+                );
+                throw new ConflitExamenException(
                         "Conflit détecté avec l'examen : " + existant.getTitre()
                 );
             }

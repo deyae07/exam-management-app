@@ -1,11 +1,10 @@
 package com.pfa.exam_management.service;
 
 import com.pfa.exam_management.exception.ConflitExamenException;
-import com.pfa.exam_management.model.Examen;
-import com.pfa.exam_management.model.Planning;
-import com.pfa.exam_management.model.StatutExamen;
+import com.pfa.exam_management.model.*;
 import com.pfa.exam_management.repository.ExamenRepository;
 import com.pfa.exam_management.repository.PlanningRepository;
+import com.pfa.exam_management.repository.UtilisateurRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +19,11 @@ public class PlanningService {
 
     @Autowired
     private ExamenRepository examenRepository;
+    @Autowired
+    private NotificationService notificationService;
 
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
     //CRUD
 
     public List<Planning> getAllPlannings() {
@@ -125,6 +128,17 @@ public class PlanningService {
                         "Impossible de placer l'examen '" + examen.getTitre() +
                                 "' — période trop courte ou trop de contraintes"
                 );
+            }
+        }
+
+        // Envoi des convocations
+        for (Examen examen : examensAplacer) {
+            List<Utilisateur> etudiants = utilisateurRepository
+                    .findByFiliere(examen.getFiliere());
+            for (Utilisateur etudiant : etudiants) {
+                if (etudiant.getRole() == Role.ETUDIANT) {
+                    notificationService.envoyerConvocation(etudiant, examen);
+                }
             }
         }
 
