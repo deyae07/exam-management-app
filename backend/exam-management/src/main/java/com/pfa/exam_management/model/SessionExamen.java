@@ -1,10 +1,9 @@
 package com.pfa.exam_management.model;
+
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
-
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -12,24 +11,35 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Entity
 @Table(name = "Sessions")
-
 public class SessionExamen {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     @Column(nullable = false)
     private LocalDateTime heureConnexion;
-    @Column(nullable = false)
+
     private LocalDateTime heureFin;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String statut;
-    @Column(nullable = false)
-    private int nombreTentatives;
+    private StatutSession statut = StatutSession.EN_COURS;
+
+    private int nombreChangementsOnglet = 0;
+    private int nombreDeconnexions = 0;
+    private int nombreTentativesQuitter = 0;
+
+    private int scoreSuspicion = 0;
+    private boolean flagSuspect = false;
+    private boolean notifAdminEnvoyee = false;
+    private LocalDateTime dernierEvenement;
+
     @ManyToOne
     @JoinColumn(name = "Utilisateur_id")
     private Utilisateur utilisateur;
+
     @ManyToOne
     @JoinColumn(name = "Examen_id")
     private Examen examen;
-
 }
