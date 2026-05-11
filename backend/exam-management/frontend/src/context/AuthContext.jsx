@@ -8,14 +8,14 @@ export const AuthProvider = ({ children }) => {
     const savedUser = localStorage.getItem('user');
     return savedUser ? JSON.parse(savedUser) : null;
   });
-  
+
   const [token, setToken] = useState(() => localStorage.getItem('token') || null);
 
   const login = async (email, motDePasse) => {
     // Send motdepasse to match the backend's LoginRequest DTO
-    const response = await api.post('/auth/login', { email, motdepasse: motDePasse });
+    const response = await api.post('/auth/login', { email, motDePasse: motDePasse });
     const data = response.data;
-    
+
     // Attempt to extract token and user from response
     // Fallbacks provided in case the token/user data is nested or flat
     const responseToken = data.token;
@@ -26,13 +26,13 @@ export const AuthProvider = ({ children }) => {
       email: data.email,
       role: data.role
     };
-    
+
     localStorage.setItem('token', responseToken);
     localStorage.setItem('user', JSON.stringify(userData));
-    
+
     setToken(responseToken);
     setUser(userData);
-    
+
     return userData;
   };
 

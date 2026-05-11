@@ -17,4 +17,6 @@ public class Filiere {
     private String nom;
     @Column(nullable = false)
     private String semestre;
+    @Column(nullable = false)
+    private boolean active = true;
 }

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import AdminUsers from './AdminUsers';
+import AdminFilieres from './AdminFilieres';
 import styles from './DashboardAdmin.module.css';
 
 const DashboardAdmin = () => {
@@ -38,7 +39,7 @@ const DashboardAdmin = () => {
         // 2. Statistiques et Planning
         const now = new Date();
         const examens = resExamens.data || [];
-        
+
         const programmes = examens.filter(e => new Date(e.dateExamen) >= now);
         const termines = examens.filter(e => new Date(e.dateExamen) < now);
 
@@ -62,7 +63,7 @@ const DashboardAdmin = () => {
         setLoading(false);
       }
     };
-    
+
     fetchData();
   }, []);
 
@@ -92,13 +93,13 @@ const DashboardAdmin = () => {
           <div className={styles.logo}>
             <div className={styles.logoIcon}>
               <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
             ExamSphere
           </div>
         </div>
-        
+
         <nav className={styles.navMenu}>
           <a className={`${styles.navItem} ${activeTab === 'dashboard' ? styles.active : ''}`} onClick={() => setActiveTab('dashboard')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
@@ -152,7 +153,7 @@ const DashboardAdmin = () => {
             <svg viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" width="18" height="18"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input type="text" placeholder="Rechercher..." />
           </div>
-          
+
           <div className={styles.topbarRight}>
             <div className={styles.dateDisplay}>{currentDate}</div>
             <div className={styles.iconBtn}>
@@ -245,14 +246,14 @@ const DashboardAdmin = () => {
                 <h3 className={styles.sectionTitle}>Activité Plateforme</h3>
                 <div className={styles.chartPlaceholder}>
                   {[40, 60, 45, 80, 55, 90, 70, 65, 85, 50, 75, 100].map((h, i) => (
-                    <div key={i} style={{flex: 1, height: `${h}%`, background: 'var(--primary)', backgroundColor: '#3B82F6', borderRadius: '4px 4px 0 0', opacity: 0.8}}></div>
+                    <div key={i} style={{ flex: 1, height: `${h}%`, background: 'var(--primary)', backgroundColor: '#3B82F6', borderRadius: '4px 4px 0 0', opacity: 0.8 }}></div>
                   ))}
                 </div>
               </div>
 
               <div className={styles.planningCard}>
                 <h3 className={styles.sectionTitle}>Planning Examens</h3>
-                
+
                 {stats.planning.length > 0 ? (
                   stats.planning.map(exam => {
                     const d = new Date(exam.dateExamen);
@@ -270,7 +271,7 @@ const DashboardAdmin = () => {
                     );
                   })
                 ) : (
-                  <div style={{color: '#94A3B8', textAlign: 'center', marginTop: '3rem'}}>
+                  <div style={{ color: '#94A3B8', textAlign: 'center', marginTop: '3rem' }}>
                     Aucun examen programmé.
                   </div>
                 )}
@@ -280,12 +281,12 @@ const DashboardAdmin = () => {
             {/* Suspicious Sessions Table (Utilisateurs récents) */}
             <div className={styles.tableCard}>
               <div className={styles.tableHeader}>
-                <h3 className={styles.sectionTitle} style={{marginBottom: 0}}>Surveillance : Sessions Suspectes</h3>
+                <h3 className={styles.sectionTitle} style={{ marginBottom: 0 }}>Surveillance : Sessions Suspectes</h3>
                 <button className={styles.actionBtn}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="20" height="20"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
                 </button>
               </div>
-              
+
               <table className={styles.table}>
                 <thead>
                   <tr>
@@ -305,14 +306,14 @@ const DashboardAdmin = () => {
                             {s.utilisateur?.prenom?.charAt(0)}{s.utilisateur?.nom?.charAt(0)}
                           </div>
                           <div>
-                            <div style={{fontWeight: 600}}>{s.utilisateur?.nom} {s.utilisateur?.prenom}</div>
-                            <div style={{fontSize: '0.8rem', color: '#94A3B8'}}>{s.utilisateur?.email || 'email@universite.edu'}</div>
+                            <div style={{ fontWeight: 600 }}>{s.utilisateur?.nom} {s.utilisateur?.prenom}</div>
+                            <div style={{ fontSize: '0.8rem', color: '#94A3B8' }}>{s.utilisateur?.email || 'email@universite.edu'}</div>
                           </div>
                         </div>
                       </td>
-                      <td style={{fontWeight: 500}}>{s.examen?.titre}</td>
+                      <td style={{ fontWeight: 500 }}>{s.examen?.titre}</td>
                       <td>
-                        <span style={{color: s.scoreSuspicion > 50 ? '#ef4444' : '#f59e0b', fontWeight: 'bold'}}>
+                        <span style={{ color: s.scoreSuspicion > 50 ? '#ef4444' : '#f59e0b', fontWeight: 'bold' }}>
                           {s.scoreSuspicion}
                         </span>
                       </td>
@@ -330,7 +331,7 @@ const DashboardAdmin = () => {
                   ))}
                   {sessions.length === 0 && (
                     <tr>
-                      <td colSpan="5" style={{textAlign: 'center', padding: '3rem', color: '#64748B'}}>
+                      <td colSpan="5" style={{ textAlign: 'center', padding: '3rem', color: '#64748B' }}>
                         Aucune activité suspecte détectée pour le moment.
                       </td>
                     </tr>
@@ -344,9 +345,13 @@ const DashboardAdmin = () => {
           <div className={styles.content}>
             <AdminUsers />
           </div>
+        ) : activeTab === 'filieres' ? (
+          <div className={styles.content}>
+            <AdminFilieres />
+          </div>
         ) : (
           <div className={styles.content}>
-            <div style={{textAlign: 'center', color: '#64748b', marginTop: '10rem', fontSize: '1.2rem'}}>
+            <div style={{ textAlign: 'center', color: '#64748b', marginTop: '10rem', fontSize: '1.2rem' }}>
               Section en construction...
             </div>
           </div>

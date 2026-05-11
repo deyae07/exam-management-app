@@ -2,7 +2,9 @@ package com.pfa.exam_management.controller;
 
 import com.pfa.exam_management.dto.LoginRequest;
 import com.pfa.exam_management.dto.LoginResponse;
+import com.pfa.exam_management.model.Filiere;
 import com.pfa.exam_management.model.Utilisateur;
+import com.pfa.exam_management.repository.FiliereRepository;
 import com.pfa.exam_management.repository.UtilisateurRepository;
 import com.pfa.exam_management.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "*")//autorise React (sur un autre port) à appeler ton API
+@CrossOrigin(origins = "*")
 public class AuthController {
 
     @Autowired
@@ -32,33 +34,27 @@ public class AuthController {
     private UtilisateurRepository utilisateurRepository;
 
     @Autowired
+    private FiliereRepository filiereRepository; // ✅ Ajouté
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
-    // POST /api/auth/login
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
-
-        // 1. Vérifier email + password
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.getEmail(),
-                        request.getMotdepasse()
+                        request.getMotDePasse() // ✅ Vérifie que LoginRequest a bien getMotDePasse()
                 )
         );
 
-        // 2. Charger l'utilisateur
-        UserDetails userDetails = userDetailsService
-                .loadUserByUsername(request.getEmail());
-
-        // 3. Générer le token
+        UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
         String token = jwtUtil.generateToken(userDetails);
 
-        // 4. Récupérer les infos complètes
         Utilisateur utilisateur = utilisateurRepository
                 .findByEmail(request.getEmail())
                 .orElseThrow();
 
-        // 5. Retourner la réponse
         return ResponseEntity.ok(new LoginResponse(
                 token,
                 utilisateur.getId(),
@@ -69,18 +65,34 @@ public class AuthController {
         ));
     }
 
-    // POST /api/auth/register
     @PostMapping("/register")
     public ResponseEntity<String> register(@RequestBody Utilisateur utilisateur) {
-        // Vérifier si email déjà existant
+
+        // 1. Email unique
         if (utilisateurRepository.findByEmail(utilisateur.getEmail()).isPresent()) {
             return ResponseEntity.badRequest().body("Email déjà utilisé !");
         }
 
-        // Hasher le mot de passe avant de sauvegarder
-        utilisateur.setMotDePasse(
-                passwordEncoder.encode(utilisateur.getMotDePasse())
-        );
+        // 2. Mot de passe obligatoire ✅
+        if (utilisateur.getMotDePasse() == null || utilisateur.getMotDePasse().isBlank()) {
+            return ResponseEntity.badRequest().body("Le mot de passe est obligatoire.");
+        }
+
+        // 3. Résoudre la filière depuis la BDD pour éviter l'entité détachée ✅
+        if (utilisateur.getFiliere() != null && utilisateur.getFiliere().getId() != null) {
+            Filiere filiere = filiereRepository
+                    .findById(utilisateur.getFiliere().getId())
+                    .orElse(null);
+            utilisateur.setFiliere(filiere);
+        } else {
+            utilisateur.setFiliere(null);
+        }
+
+        // 4. Hasher le mot de passe ✅
+        utilisateur.setMotDePasse(passwordEncoder.encode(utilisateur.getMotDePasse()));
+
+        // 5. Forcer active = true à la création ✅
+        utilisateur.setActive(true);
 
         utilisateurRepository.save(utilisateur);
         return ResponseEntity.ok("Utilisateur créé avec succès !");

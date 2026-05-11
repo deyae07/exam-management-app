@@ -25,7 +25,7 @@ function App() {
           />
           
           <Route 
-            path="/dashboard" 
+            path="/dashboardAdmin"
             element={
               <PrivateRoute allowedRoles={['ADMIN']}>
                 <DashboardAdmin />

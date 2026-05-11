@@ -583,9 +583,7 @@ const LandingPage = () => {
           <a href="#acteurs">Acteurs</a>
           <a href="#securite">Sécurité</a>
         </div>
-        <div className="nav-buttons">
-          <button className="btn-primary" onClick={() => navigate('/login')}>Commencer</button>
-        </div>
+
       </nav>
 
       {/* Hero Section */}
@@ -629,9 +627,8 @@ const LandingPage = () => {
               <div className="actor-icon">🎓</div>
               <h3>Étudiant</h3>
               <ul>
-                <li>Passer examens en ligne</li>
-                <li>Consulter convocations</li>
-                <li>Voir emploi du temps</li>
+                <li>Passer examens</li>
+                <li>Voir planning</li>
                 <li>Soumettre réponses</li>
               </ul>
             </div>
@@ -642,7 +639,6 @@ const LandingPage = () => {
                 <li>Créer questions</li>
                 <li>Corriger copies</li>
                 <li>Publier notes</li>
-                <li>Consulter statistiques</li>
               </ul>
             </div>
             <div className="actor-card">
@@ -650,9 +646,8 @@ const LandingPage = () => {
               <h3>Administrateur</h3>
               <ul>
                 <li>Gérer utilisateurs</li>
-                <li>Gérer filières et matières</li>
+                <li>Gérer filières</li>
                 <li>Statistiques globales</li>
-                <li>Superviser la plateforme</li>
               </ul>
             </div>
             <div className="actor-card">
@@ -660,7 +655,6 @@ const LandingPage = () => {
               <h3>Responsable</h3>
               <ul>
                 <li>Générer planning</li>
-                <li>Créer examens</li>
                 <li>Détecter conflits</li>
                 <li>Valider planning</li>
               </ul>

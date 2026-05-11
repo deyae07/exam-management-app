@@ -22,7 +22,7 @@ const LoginPage = () => {
       if (user.role === 'ETUDIANT') {
         navigate('/examen/3');
       } else if (user.role === 'ADMIN') {
-        navigate('/dashboard');
+        navigate('/dashboardAdmin');
       } else {
         navigate('/');
       }
