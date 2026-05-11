@@ -3,6 +3,7 @@ package com.pfa.exam_management.service;
 import com.pfa.exam_management.model.Utilisateur;
 import com.pfa.exam_management.repository.UtilisateurRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -13,6 +14,9 @@ public class UtilisateurService {
 
     @Autowired
     private UtilisateurRepository utilisateurRepository;
+    
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     // 1. Récupérer tous les utilisateurs
     public List<Utilisateur> getAllUtilisateurs() {
@@ -35,6 +39,14 @@ public class UtilisateurService {
         utilisateur.setPrenom(updated.getPrenom());
         utilisateur.setEmail(updated.getEmail());
         utilisateur.setRole(updated.getRole());
+        
+        if (updated.getFiliere() != null) {
+            utilisateur.setFiliere(updated.getFiliere());
+        }
+        
+        if (updated.getMotDePasse() != null && !updated.getMotDePasse().isEmpty()) {
+            utilisateur.setMotDePasse(passwordEncoder.encode(updated.getMotDePasse()));
+        }
 
         return utilisateurRepository.save(utilisateur);
     }

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -22,14 +23,11 @@ public class SessionExamenService {
 
     private static final int SEUIL_SUSPICION = 5;
 
-    // ─── 1. Démarrer une session ──────────────────────────────────────────────
     public SessionExamen demarrerSession(Long utilisateurId, Long examenId) {
-        // Vérifier qu'il n'y a pas déjà une session EN_COURS pour cet étudiant/examen
-        sessionRepo.findByUtilisateurIdAndExamenIdAndStatut(
+        Optional<SessionExamen> existante = sessionRepo.findByUtilisateurIdAndExamenIdAndStatut(
                 utilisateurId, examenId, StatutSession.EN_COURS
-        ).ifPresent(s -> {
-            throw new IllegalStateException("Une session est déjà en cours pour cet étudiant.");
-        });
+        );
+        if (existante.isPresent()) return existante.get();
 
         SessionExamen session = new SessionExamen();
         session.setUtilisateur(utilisateurRepo.findById(utilisateurId)
@@ -38,7 +36,6 @@ public class SessionExamenService {
                 .orElseThrow(() -> new RuntimeException("Examen introuvable")));
         session.setHeureConnexion(LocalDateTime.now());
         session.setStatut(StatutSession.EN_COURS);
-
         return sessionRepo.save(session);
     }
 

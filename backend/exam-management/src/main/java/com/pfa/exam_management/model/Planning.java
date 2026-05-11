@@ -1,4 +1,5 @@
 package com.pfa.exam_management.model;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,5 +26,6 @@ public class Planning {
     @Column(nullable = false)
     private StatutExamen statut;
     @OneToMany(mappedBy = "planning", cascade = CascadeType.ALL)
+    @JsonIgnore
     private List<Examen> examens = new ArrayList<>();
 }

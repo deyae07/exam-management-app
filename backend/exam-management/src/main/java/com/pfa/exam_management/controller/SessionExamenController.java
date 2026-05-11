@@ -12,6 +12,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/sessions")
 @RequiredArgsConstructor
+@CrossOrigin(origins = "*")
 public class SessionExamenController {
 
     private final SessionExamenService sessionService;

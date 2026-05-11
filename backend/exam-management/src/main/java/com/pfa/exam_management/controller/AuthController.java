@@ -61,6 +61,7 @@ public class AuthController {
         // 5. Retourner la réponse
         return ResponseEntity.ok(new LoginResponse(
                 token,
+                utilisateur.getId(),
                 utilisateur.getNom(),
                 utilisateur.getPrenom(),
                 utilisateur.getEmail(),

@@ -1,5 +1,6 @@
 package com.pfa.exam_management.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -37,5 +38,6 @@ public class Examen {
     private Filiere filiere;
     @ManyToOne
     @JoinColumn(name = "planning_id")
+    @JsonIgnoreProperties({"examens", "hibernate_lazy_initializer", "handler"})
     private Planning planning;
 }
