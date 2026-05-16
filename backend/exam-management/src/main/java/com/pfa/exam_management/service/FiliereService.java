@@ -33,10 +33,16 @@ public class FiliereService {
     }
 
     // 4. Supprimer
+    //Empecher la suppression si la filiere contient des examens.
     public void deleteFiliere(Long id) {
-        filiereRepository.deleteById(id);    }
 
-    public Filiere createFiliere(Filiere filiere) {
-        return filiereRepository.save(filiere);
+        Filiere filiere = filiereRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Filière non trouvée"));
+
+        if (!filiere.getExamens().isEmpty()) {
+            throw new RuntimeException("Impossible de supprimer cette filière car elle contient des examens");
+        }
+
+        filiereRepository.delete(filiere);
     }
 }

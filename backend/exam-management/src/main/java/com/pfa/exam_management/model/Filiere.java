@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+
+import java.util.List;
+
 @Entity
 @Table(name = "filieres")
 @Data
@@ -19,4 +22,6 @@ public class Filiere {
     private String semestre;
     @Column(nullable = false)
     private boolean active = true;
+    @OneToMany(mappedBy = "filiere")
+    private List<Examen> examens;
 }

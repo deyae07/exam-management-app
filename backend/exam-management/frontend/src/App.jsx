@@ -7,6 +7,7 @@ import ExamenPage from './pages/ExamenPage';
 import DashboardAdmin from './pages/DashboardAdmin';
 import LandingPage from './pages/LandingPage';
 
+
 function App() {
   return (
     <AuthProvider>
