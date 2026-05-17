@@ -21,31 +21,21 @@ const AdminMatieres = () => {
 
     const [matieres, setMatieres] = useState([]);
     const [filieres, setFilieres] = useState([]);
+
     const [loading, setLoading] = useState(true);
 
     const fetchData = async () => {
         try {
             setLoading(true);
-            console.log('Chargement des données...');
-
-            // Charger les matières et les filières uniquement
             const [matieresRes, filieresRes] = await Promise.all([
                 api.get('/matieres'),
                 api.get('/filieres')
             ]);
-
-            console.log('Matières reçues:', matieresRes.data);
-            console.log('Filières reçues:', filieresRes.data);
-
-            const matieresData = matieresRes.data || [];
-            const filieresData = filieresRes.data || [];
-
-            setFilieres(filieresData);
-            setMatieres(matieresData);
-
+            const toArray = (d) => Array.isArray(d) ? d : d?.content || d?.data || [];
+            setMatieres(toArray(matieresRes.data));
+            setFilieres(toArray(filieresRes.data));
         } catch (err) {
-            console.error('Erreur détaillée:', err);
-            console.error('Response error:', err.response);
+            console.error('Erreur:', err);
             alert(`Erreur: ${err.response?.data || err.message}`);
         } finally {
             setLoading(false);

@@ -28,9 +28,11 @@ const AdminFilieres = () => {
         api.get('/examens')
       ]);
 
-      const filieresData = filieresRes.data || [];
-      const usersData = usersRes.data || [];
-      const examsData = examsRes.data || [];
+      const toArray = (d) => Array.isArray(d) ? d : d?.content || d?.data || [];
+
+      const filieresData = toArray(filieresRes.data);
+      const usersData = toArray(usersRes.data);
+      const examsData = toArray(examsRes.data);
 
       setAllUsers(usersData);
       setAllExams(examsData);
@@ -40,8 +42,8 @@ const AdminFilieres = () => {
         ...f,
         studentsCount: usersData.filter(u => u.filiere?.id === f.id && u.role === 'ETUDIANT').length,
         teachersCount: usersData.filter(u => u.filiere?.id === f.id && u.role === 'ENSEIGNANT').length,
-        activeExams: examsData.filter(e => e.filiere?.id === f.id && e.statut === 'EN_COURS').length,
-        scheduledExams: examsData.filter(e => e.filiere?.id === f.id && e.statut === 'PROGRAMME').length,
+        activeExams: examsData.filter(e => e.filiere?.id === f.id && e.statut === 'PUBLIE').length,
+        scheduledExams: examsData.filter(e => e.filiere?.id === f.id && e.statut === 'PLANIFIE').length,
         teachers: usersData.filter(u => u.filiere?.id === f.id && u.role === 'ENSEIGNANT'),
         exams: examsData.filter(e => e.filiere?.id === f.id)
       }));
@@ -217,7 +219,7 @@ const AdminFilieres = () => {
                       <p className="text-[#F8FAFC] font-medium">{e.titre}</p>
                       <p className="text-[#94A3B8] text-sm">{new Date(e.dateExamen).toLocaleDateString()}</p>
                     </div>
-                    <span className={`text-xs font-bold px-3 py-1 rounded-full ${e.statut === 'PROGRAMME' ? 'bg-orange-500/10 text-orange-500' : 'bg-green-500/10 text-green-500'}`}>
+                    <span className={`text-xs font-bold px-3 py-1 rounded-full ${e.statut === 'PLANIFIE' ? 'bg-orange-500/10 text-orange-500' : 'bg-green-500/10 text-green-500'}`}>
                       {e.statut}
                     </span>
                   </div>

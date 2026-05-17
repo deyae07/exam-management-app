@@ -28,7 +28,7 @@ const DashboardAdmin = () => {
     const fetchData = async () => {
       try {
         // Exécuter toutes les requêtes en parallèle
-        const [resSessions, resUtils, resExamens, resFilieres] = await Promise.all([
+        const [resSessions, resUtils, resExamens, resFilieres,resMatieres] = await Promise.all([
           api.get('/sessions/suspectes'),
           api.get('/utilisateurs'),
           api.get('/examens'),
@@ -37,12 +37,21 @@ const DashboardAdmin = () => {
         ]);
 
         // 1. Sessions suspectes
-        const sortedSessions = resSessions.data.sort((a, b) => b.scoreSuspicion - a.scoreSuspicion);
+        const sessionsData = Array.isArray(resSessions.data)
+            ? resSessions.data
+            : [];
+
+        const sortedSessions = sessionsData.sort(
+            (a, b) => b.scoreSuspicion - a.scoreSuspicion
+        );
+
         setSessions(sortedSessions);
 
         // 2. Statistiques et Planning
         const now = new Date();
-        const examens = resExamens.data || [];
+        const examens = Array.isArray(resExamens.data)
+            ? resExamens.data
+            : [];
 
         const programmes = examens.filter(e => new Date(e.dateExamen) >= now);
         const termines = examens.filter(e => new Date(e.dateExamen) < now);
@@ -52,11 +61,14 @@ const DashboardAdmin = () => {
           .sort((a, b) => new Date(a.dateExamen) - new Date(b.dateExamen))
           .slice(0, 4); // Prendre les 4 prochains examens
 
+        const usersArray = Array.isArray(resUtils.data) ? resUtils.data : [];
+        const filieresArray = Array.isArray(resFilieres.data) ? resFilieres.data : [];
+
         setStats({
-          utilisateurs: resUtils.data ? resUtils.data.length : 0,
+          utilisateurs: usersArray.filter(u => u.active).length,
           examensProgrammes: programmes.length,
           examensTermines: termines.length,
-          filieres: resFilieres.data ? resFilieres.data.length : 0,
+          filieres: filieresArray.filter(f => f.active).length,
           planning: planning
         });
 

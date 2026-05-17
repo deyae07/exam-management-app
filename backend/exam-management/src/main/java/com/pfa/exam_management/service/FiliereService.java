@@ -45,4 +45,7 @@ public class FiliereService {
 
         filiereRepository.delete(filiere);
     }
+    public Filiere createFiliere(Filiere filiere) {
+        return filiereRepository.save(filiere);
+    }
 }

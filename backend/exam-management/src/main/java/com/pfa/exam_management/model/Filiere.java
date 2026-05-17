@@ -1,5 +1,6 @@
 package com.pfa.exam_management.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -23,5 +24,6 @@ public class Filiere {
     @Column(nullable = false)
     private boolean active = true;
     @OneToMany(mappedBy = "filiere")
+    @JsonIgnore
     private List<Examen> examens;
 }

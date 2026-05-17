@@ -6,16 +6,16 @@ const AdminUsers = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRole, setFilterRole] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
-  
+
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
-  
+
   // Form State
-  const [formData, setFormData] = useState({ 
-    nom: '', prenom: '', email: '', role: 'ETUDIANT', filiereId: '', motDePasse: '', active: true 
+  const [formData, setFormData] = useState({
+    nom: '', prenom: '', email: '', role: 'ETUDIANT', filiereId: '', motDePasse: '', active: true
   });
 
   const [users, setUsers] = useState([]);
@@ -29,8 +29,8 @@ const AdminUsers = () => {
         api.get('/utilisateurs'),
         api.get('/filieres')
       ]);
-      setUsers(usersRes.data || []);
-      setFilieres(filieresRes.data || []);
+      setUsers(Array.isArray(usersRes.data) ? usersRes.data : usersRes.data?.content || []);
+      setFilieres(Array.isArray(filieresRes.data) ? filieresRes.data : filieresRes.data?.content || []);
     } catch (err) {
       console.error('Erreur lors du chargement des données:', err);
     } finally {
@@ -47,7 +47,7 @@ const AdminUsers = () => {
   // Filters
   const filteredUsers = users.filter(u => {
     const fullName = `${u.nom || ''} ${u.prenom || ''}`.toLowerCase();
-    const matchesSearch = fullName.includes(searchQuery.toLowerCase()) || 
+    const matchesSearch = fullName.includes(searchQuery.toLowerCase()) ||
                           (u.email || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesRole = filterRole ? u.role === filterRole : true;
     const matchesStatus = filterStatus ? (filterStatus === 'active' ? u.active : !u.active) : true;
@@ -94,7 +94,7 @@ const AdminUsers = () => {
     try {
       // Find the filiere object to send the correct structure
       const filiereObj = filieres.find(f => f.id === parseInt(formData.filiereId)) || null;
-      
+
       const newUser = {
         nom: formData.nom,
         prenom: formData.prenom,
@@ -104,7 +104,7 @@ const AdminUsers = () => {
         filiere: filiereObj,
         active: true
       };
-      
+
       await api.post('/auth/register', newUser);
       setShowAddModal(false);
       resetForm();
@@ -159,13 +159,13 @@ const AdminUsers = () => {
 
   const openEdit = (user) => {
     setSelectedUser(user);
-    setFormData({ 
-      nom: user.nom, 
-      prenom: user.prenom, 
-      email: user.email, 
+    setFormData({
+      nom: user.nom,
+      prenom: user.prenom,
+      email: user.email,
       role: user.role,
       filiereId: user.filiere ? user.filiere.id : '',
-      motDePasse: '', 
+      motDePasse: '',
       active: user.active
     });
     setShowEditModal(true);
@@ -195,7 +195,7 @@ const AdminUsers = () => {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <h2 className="text-2xl font-bold text-[#F8FAFC]">Gestion des Utilisateurs</h2>
-          <button 
+          <button
             onClick={() => { resetForm(); setShowAddModal(true); }}
             className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 shadow-lg shadow-blue-500/20 shrink-0"
           >
@@ -208,9 +208,9 @@ const AdminUsers = () => {
         <div className="flex flex-col md:flex-row gap-4 bg-[#1E293B] p-4 rounded-2xl border border-white/5 shadow-md">
           <div className="relative flex-1 max-w-md">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input 
-              type="text" 
-              placeholder="Rechercher par nom ou email..." 
+            <input
+              type="text"
+              placeholder="Rechercher par nom ou email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 bg-[#0F172A] border border-white/10 rounded-xl text-[#F8FAFC] placeholder-[#94A3B8] focus:outline-none focus:border-[#3B82F6] transition-colors"
@@ -218,8 +218,8 @@ const AdminUsers = () => {
             />
           </div>
           <div className="flex gap-4">
-            <select 
-              value={filterRole} 
+            <select
+              value={filterRole}
               onChange={(e) => setFilterRole(e.target.value)}
               className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6] transition-colors"
             >
@@ -229,8 +229,8 @@ const AdminUsers = () => {
               <option value="ENSEIGNANT">Professeur</option>
               <option value="ETUDIANT">Étudiant</option>
             </select>
-            <select 
-              value={filterStatus} 
+            <select
+              value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6] transition-colors"
             >
@@ -320,7 +320,7 @@ const AdminUsers = () => {
       </div>
 
       {/* MODALS */}
-      
+
       {/* ADD / EDIT MODAL */}
       {(showAddModal || showEditModal) && (
         <div className="fixed inset-0 bg-[#0F172A]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease]">
@@ -345,12 +345,12 @@ const AdminUsers = () => {
                   <label className="text-sm font-medium text-[#94A3B8]">Email</label>
                   <input type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]" placeholder="john.doe@univ.edu" />
                 </div>
-                
+
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-medium text-[#94A3B8]">Rôle</label>
-                  <select 
-                    value={formData.role} 
-                    onChange={e => setFormData({...formData, role: e.target.value})} 
+                  <select
+                    value={formData.role}
+                    onChange={e => setFormData({...formData, role: e.target.value})}
                     className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]"
                     disabled={showEditModal && selectedUser?.role === 'ADMIN'}
                   >
@@ -360,12 +360,12 @@ const AdminUsers = () => {
                     <option value="ADMIN">Administrateur</option>
                   </select>
                 </div>
-                
+
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-medium text-[#94A3B8]">Filière</label>
-                  <select 
-                    value={formData.filiereId} 
-                    onChange={e => setFormData({...formData, filiereId: e.target.value})} 
+                  <select
+                    value={formData.filiereId}
+                    onChange={e => setFormData({...formData, filiereId: e.target.value})}
                     className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]"
                     disabled={formData.role === 'ADMIN'}
                   >
@@ -380,16 +380,16 @@ const AdminUsers = () => {
                   <label className="text-sm font-medium text-[#94A3B8]">
                     {showAddModal ? "Mot de passe" : "Réinitialiser le mot de passe (optionnel)"}
                   </label>
-                  <input 
-                    type="password" 
+                  <input
+                    type="password"
                     required={showAddModal}
-                    value={formData.motDePasse} 
-                    onChange={e => setFormData({...formData, motDePasse: e.target.value})} 
-                    className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]" 
-                    placeholder="Saisir un mot de passe..." 
+                    value={formData.motDePasse}
+                    onChange={e => setFormData({...formData, motDePasse: e.target.value})}
+                    className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]"
+                    placeholder="Saisir un mot de passe..."
                   />
                 </div>
-                
+
                 {showEditModal && selectedUser?.role !== 'ADMIN' && (
                   <div className="flex flex-col gap-2 md:col-span-2">
                     <label className="text-sm font-medium text-[#94A3B8]">Statut du compte</label>
@@ -459,7 +459,7 @@ const AdminUsers = () => {
                   <p className="text-[#94A3B8]">{selectedUser.email || '—'}</p>
                 </div>
               </div>
-              
+
               <div className="space-y-4">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Rôle</span>

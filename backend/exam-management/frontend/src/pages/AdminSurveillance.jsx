@@ -18,8 +18,10 @@ const AdminSurveillance = () => {
             setLoading(true);
             const response = await api.get('/sessions/suspectes');
             // Trier par score de suspicion décroissant
-            const sortedSessions = response.data.sort((a, b) => b.scoreSuspicion - a.scoreSuspicion);
-            setSessions(sortedSessions);
+            const rawData = Array.isArray(response.data)
+                ? response.data
+                : response.data?.content || response.data?.data || [];
+            const sortedSessions = rawData.sort((a, b) => b.scoreSuspicion - a.scoreSuspicion);            setSessions(sortedSessions);
         } catch (err) {
             console.error('Erreur lors du chargement des sessions:', err);
         } finally {
