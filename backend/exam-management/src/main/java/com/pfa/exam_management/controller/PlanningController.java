@@ -11,6 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/plannings")
+@CrossOrigin(origins = "*")
 public class PlanningController {
 
     @Autowired
@@ -47,5 +48,10 @@ public class PlanningController {
                 LocalDate.parse(dateFin)
         );
         return ResponseEntity.ok(planning);
+    }
+
+    @PutMapping("/{id}/publier")
+    public ResponseEntity<Planning> publierPlanning(@PathVariable Long id) {
+        return ResponseEntity.ok(planningService.publierPlanning(id));
     }
 }

@@ -3,9 +3,15 @@ package com.pfa.exam_management.service;
 import com.pfa.exam_management.exception.ConflitExamenException;
 import com.pfa.exam_management.model.Examen;
 import com.pfa.exam_management.repository.ExamenRepository;
+import com.pfa.exam_management.repository.UtilisateurRepository;
+import com.pfa.exam_management.model.Role;
+import com.pfa.exam_management.model.Utilisateur;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import java.util.Collections;
 
 import java.time.LocalTime;
 import java.util.List;
@@ -18,10 +24,28 @@ public class ExamenService {
     private ExamenRepository examenRepository;
     @Autowired
     private NotificationService notificationService;
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
 
     @Value("${admin.email}")
     private String adminEmail;
+
     public List<Examen> getAllExamens() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
+            String email = auth.getName();
+            Optional<Utilisateur> optUser = utilisateurRepository.findByEmail(email);
+            if (optUser.isPresent()) {
+                Utilisateur utilisateur = optUser.get();
+                if (utilisateur.getRole() == Role.ETUDIANT) {
+                    if (utilisateur.getSemestre() != null) {
+                        return examenRepository.findBySemestreIdWithMatiere(utilisateur.getSemestre().getId());
+                    } else {
+                        return Collections.emptyList();
+                    }
+                }
+            }
+        }
         return examenRepository.findAll();
     }
 

@@ -1,5 +1,5 @@
 package com.pfa.exam_management.model;
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -21,6 +21,12 @@ public class Utilisateur {
     private String prenom;
     @Column(nullable = false,unique = true)
     private String email;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semestre_id")
+    @JsonIgnoreProperties({"etudiants", "matieres", "examens", "filiere", "hibernateLazyInitializer", "handler"})
+    private Semestre semestre;
+
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false)
     private String motDePasse;
@@ -32,6 +38,7 @@ public class Utilisateur {
     @ManyToOne
     @JoinColumn(name = "filiere_id")
     private Filiere filiere;
+
 
 
 

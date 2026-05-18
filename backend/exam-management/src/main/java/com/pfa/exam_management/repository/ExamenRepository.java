@@ -5,6 +5,9 @@ import com.pfa.exam_management.model.StatutExamen;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -14,5 +17,8 @@ public interface ExamenRepository extends JpaRepository<Examen, Long> {
     List<Examen> findByFiliereId(Long filiereId);
     List<Examen> findByStatut(StatutExamen statut);
     List<Examen> findByDateExamen(LocalDate date);
+    List<Examen> findBySemestreId(Long semestreId);
 
+    @Query("SELECT e FROM Examen e JOIN FETCH e.matiere m WHERE e.semestre.id = :semestreId")
+    List<Examen> findBySemestreIdWithMatiere(@Param("semestreId") Long semestreId);
 }

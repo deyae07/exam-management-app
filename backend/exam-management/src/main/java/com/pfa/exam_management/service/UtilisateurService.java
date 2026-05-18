@@ -37,6 +37,7 @@ public class UtilisateurService {
 
         utilisateur.setNom(updated.getNom());
         utilisateur.setPrenom(updated.getPrenom());
+        utilisateur.setSemestre(updated.getSemestre());
         utilisateur.setEmail(updated.getEmail());
         utilisateur.setRole(updated.getRole());
         

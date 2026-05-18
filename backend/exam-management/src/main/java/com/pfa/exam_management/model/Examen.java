@@ -40,4 +40,9 @@ public class Examen {
     @JoinColumn(name = "planning_id")
     @JsonIgnoreProperties({"examens", "hibernate_lazy_initializer", "handler"})
     private Planning planning;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "semestre_id")
+    @JsonIgnoreProperties({"examens", "matieres", "filiere", "etudiants", "hibernateLazyInitializer", "handler"})
+    private Semestre semestre;
 }

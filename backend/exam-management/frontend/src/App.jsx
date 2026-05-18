@@ -5,6 +5,7 @@ import PrivateRoute from './components/PrivateRoute';
 import LoginPage from './pages/LoginPage';
 import ExamenPage from './pages/ExamenPage';
 import DashboardAdmin from './pages/DashboardAdmin';
+import DashboardResponsable from './pages/DashboardResponsable';
 import LandingPage from './pages/LandingPage';
 
 
@@ -30,6 +31,15 @@ function App() {
             element={
               <PrivateRoute allowedRoles={['ADMIN']}>
                 <DashboardAdmin />
+              </PrivateRoute>
+            } 
+          />
+
+          <Route 
+            path="/dashboardResponsable"
+            element={
+              <PrivateRoute allowedRoles={['RESPONSABLE']}>
+                <DashboardResponsable />
               </PrivateRoute>
             } 
           />

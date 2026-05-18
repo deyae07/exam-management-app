@@ -23,6 +23,8 @@ const LoginPage = () => {
         navigate('/examen/3');
       } else if (user.role === 'ADMIN') {
         navigate('/dashboardAdmin');
+      } else if (user.role === 'RESPONSABLE') {
+        navigate('/dashboardResponsable');
       } else {
         navigate('/');
       }

@@ -144,4 +144,19 @@ public class PlanningService {
 
         return savedPlanning;
     }
+
+    public Planning publierPlanning(Long id) {
+        Planning planning = getPlanningById(id)
+                .orElseThrow(() -> new RuntimeException("Planning non trouvé avec l'id : " + id));
+        planning.setStatut(StatutExamen.PUBLIE);
+
+        if (planning.getExamens() != null) {
+            for (Examen examen : planning.getExamens()) {
+                examen.setStatut(StatutExamen.PUBLIE);
+                examenRepository.save(examen);
+            }
+        }
+
+        return planningRepository.save(planning);
+    }
 }

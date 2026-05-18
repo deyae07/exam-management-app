@@ -1,6 +1,7 @@
 package com.pfa.exam_management.repository;
 
 import com.pfa.exam_management.model.Filiere;
+import com.pfa.exam_management.model.Semestre;
 import com.pfa.exam_management.model.Utilisateur;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -12,4 +13,6 @@ import java.util.Optional;
 public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {
     Optional<Utilisateur> findByEmail(String email);
     List<Utilisateur> findByFiliere(Filiere filiere);
+    List<Utilisateur> findBySemestre(Semestre semestre);
 }
+
