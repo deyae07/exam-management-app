@@ -12,6 +12,7 @@ import AdminSurveillance from './AdminSurveillance';
 const DashboardAdmin = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sessions, setSessions] = useState([]);
+  const [examens, setExamens] = useState([]);
   const [stats, setStats] = useState({
     utilisateurs: 0,
     examensProgrammes: 0,
@@ -33,7 +34,7 @@ const DashboardAdmin = () => {
           api.get('/utilisateurs'),
           api.get('/examens'),
           api.get('/filieres'),
-            api.get('/matieres')
+          api.get('/matieres')
         ]);
 
         // 1. Sessions suspectes
@@ -49,12 +50,14 @@ const DashboardAdmin = () => {
 
         // 2. Statistiques et Planning
         const now = new Date();
-        const examens = Array.isArray(resExamens.data)
+        const rawExamens = Array.isArray(resExamens.data)
             ? resExamens.data
             : [];
 
-        const programmes = examens.filter(e => new Date(e.dateExamen) >= now);
-        const termines = examens.filter(e => new Date(e.dateExamen) < now);
+        setExamens(rawExamens);
+
+        const programmes = rawExamens.filter(e => new Date(e.dateExamen) >= now);
+        const termines = rawExamens.filter(e => new Date(e.dateExamen) < now);
 
         // Trier les examens à venir par date croissante
         const planning = programmes
@@ -82,6 +85,66 @@ const DashboardAdmin = () => {
 
     fetchData();
   }, []);
+
+  const detectConflicts = (examsList) => {
+    const list = [];
+    const scheduledExams = examsList.filter(e => e.dateExamen && e.heureDebut);
+
+    for (let i = 0; i < scheduledExams.length; i++) {
+      for (let j = i + 1; j < scheduledExams.length; j++) {
+        const a = scheduledExams[i];
+        const b = scheduledExams[j];
+
+        if (a.filiere?.id === b.filiere?.id) {
+          const dateA = new Date(a.dateExamen);
+          const dateB = new Date(b.dateExamen);
+          dateA.setHours(12, 0, 0, 0);
+          dateB.setHours(12, 0, 0, 0);
+          const diffTime = Math.abs(dateB - dateA);
+          const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+          if (diffDays === 0) {
+            const timeToMin = (tStr) => {
+              if (!tStr) return 0;
+              const parts = tStr.split(':');
+              return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+            };
+
+            const startA = timeToMin(a.heureDebut);
+            const endA = startA + a.duree;
+            const startB = timeToMin(b.heureDebut);
+            const endB = startB + b.duree;
+
+            if (startA < endB && startB < endA) {
+              list.push({
+                id: `${a.id}-${b.id}-overlap`,
+                examA: a,
+                examB: b,
+                message: `Double emploi : "${a.titre}" (${a.heureDebut.substring(0,5)}) et "${b.titre}" (${b.heureDebut.substring(0,5)}) programmés le ${a.dateExamen} pour la filière ${a.filiere?.nom || 'N/A'}.`
+              });
+            } else {
+              list.push({
+                id: `${a.id}-${b.id}-sameday`,
+                examA: a,
+                examB: b,
+                message: `Pas de 2 examens le même jour : "${a.titre}" et "${b.titre}" programmés le ${a.dateExamen} pour la filière ${a.filiere?.nom || 'N/A'}.`
+              });
+            }
+          } else if (diffDays < 2) {
+            list.push({
+              id: `${a.id}-${b.id}-delay`,
+              examA: a,
+              examB: b,
+              message: `Délai minimum de 2 jours non respecté entre "${a.titre}" (${a.dateExamen}) et "${b.titre}" (${b.dateExamen}) pour la filière ${a.filiere?.nom || 'N/A'}.`
+            });
+          }
+        }
+      }
+    }
+    return list;
+  };
+
+  const conflicts = detectConflicts(examens);
 
   const getStatusBadgeClass = (statut) => {
     switch (statut) {
@@ -291,6 +354,35 @@ const DashboardAdmin = () => {
                   <div style={{ color: '#94A3B8', textAlign: 'center', marginTop: '3rem' }}>
                     Aucun examen programmé.
                   </div>
+                )}
+              </div>
+            </div>
+
+            {/* Real-time Conflict Diagnostics */}
+            <div className={styles.dashboardCard}>
+              <h3 className={styles.cardTitle}>🔍 Diagnostics de Conflits d'Horaires</h3>
+              <div className={styles.alertList}>
+                {conflicts.length === 0 ? (
+                  <div className={styles.emptyAlerts}>
+                    🛡️ Aucun conflit de planification détecté sur les examens programmés !
+                  </div>
+                ) : (
+                  conflicts.map(conf => {
+                    let title = "Conflit de planification";
+                    if (conf.id.endsWith("-overlap")) title = "Double emploi / Chevauchement";
+                    else if (conf.id.endsWith("-sameday")) title = "Deux examens le même jour";
+                    else if (conf.id.endsWith("-delay")) title = "Délai de 2 jours non respecté";
+
+                    return (
+                      <div key={conf.id} className={styles.alertItem}>
+                        <span className={styles.alertIcon}>⚠️</span>
+                        <div className={styles.alertContent}>
+                          <span className={styles.alertTitle}>{title}</span>
+                          <span className={styles.alertDesc}>{conf.message}</span>
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>

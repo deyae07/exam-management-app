@@ -7,6 +7,7 @@ import com.pfa.exam_management.repository.PlanningRepository;
 import com.pfa.exam_management.repository.UtilisateurRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -39,7 +40,7 @@ public class PlanningService {
     }
 
     // Algorithme de génération automatique
-
+@Transactional
     public Planning genererPlanning(String anneeUniversitaire,
                                     LocalDate dateDebut,
                                     LocalDate dateFin) {
@@ -131,12 +132,13 @@ public class PlanningService {
             }
         }
 
-        // Envoi des convocations
+        // Envoi des convocations - UNIQUEMENT aux étudiants ACTIFS
         for (Examen examen : examensAplacer) {
             List<Utilisateur> etudiants = utilisateurRepository
                     .findByFiliere(examen.getFiliere());
             for (Utilisateur etudiant : etudiants) {
-                if (etudiant.getRole() == Role.ETUDIANT) {
+                // La condition complète avec isActive()
+                if (etudiant.getRole() == Role.ETUDIANT && etudiant.isActive()) {
                     notificationService.envoyerConvocation(etudiant, examen);
                 }
             }

@@ -120,27 +120,48 @@ const DashboardResponsable = () => {
         const a = scheduledExams[i];
         const b = scheduledExams[j];
 
-        // Conflict check: same day, same filiere
-        if (a.dateExamen === b.dateExamen && a.filiere?.id === b.filiere?.id) {
-          // Convert HH:mm:ss or HH:mm to minutes from midnight
-          const timeToMin = (tStr) => {
-            if (!tStr) return 0;
-            const parts = tStr.split(':');
-            return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
-          };
+        if (a.filiere?.id === b.filiere?.id) {
+          const dateA = new Date(a.dateExamen);
+          const dateB = new Date(b.dateExamen);
+          dateA.setHours(12, 0, 0, 0);
+          dateB.setHours(12, 0, 0, 0);
+          const diffTime = Math.abs(dateB - dateA);
+          const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
-          const startA = timeToMin(a.heureDebut);
-          const endA = startA + a.duree;
-          const startB = timeToMin(b.heureDebut);
-          const endB = startB + b.duree;
+          if (diffDays === 0) {
+            // Même jour : vérifier si les horaires se chevauchent
+            const timeToMin = (tStr) => {
+              if (!tStr) return 0;
+              const parts = tStr.split(':');
+              return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+            };
 
-          // Check overlapping range
-          if (startA < endB && startB < endA) {
+            const startA = timeToMin(a.heureDebut);
+            const endA = startA + a.duree;
+            const startB = timeToMin(b.heureDebut);
+            const endB = startB + b.duree;
+
+            if (startA < endB && startB < endA) {
+              list.push({
+                id: `${a.id}-${b.id}-overlap`,
+                examA: a,
+                examB: b,
+                message: `Double emploi : "${a.titre}" (${a.heureDebut.substring(0,5)}) et "${b.titre}" (${b.heureDebut.substring(0,5)}) programmés le ${a.dateExamen} pour la filière ${a.filiere?.nom || 'N/A'}.`
+              });
+            } else {
+              list.push({
+                id: `${a.id}-${b.id}-sameday`,
+                examA: a,
+                examB: b,
+                message: `Pas de 2 examens le même jour : "${a.titre}" et "${b.titre}" programmés le ${a.dateExamen} pour la filière ${a.filiere?.nom || 'N/A'}.`
+              });
+            }
+          } else if (diffDays < 2) {
             list.push({
-              id: `${a.id}-${b.id}`,
+              id: `${a.id}-${b.id}-delay`,
               examA: a,
               examB: b,
-              message: `Double emploi : "${a.titre}" (${a.heureDebut.substring(0,5)}) et "${b.titre}" (${b.heureDebut.substring(0,5)}) programmés le ${a.dateExamen} pour la filière ${a.filiere?.nom || 'N/A'}.`
+              message: `Délai minimum de 2 jours non respecté entre "${a.titre}" (${a.dateExamen}) et "${b.titre}" (${b.dateExamen}) pour la filière ${a.filiere?.nom || 'N/A'}.`
             });
           }
         }
@@ -517,15 +538,22 @@ const DashboardResponsable = () => {
                   🛡️ Aucun conflit de planification détecté sur les examens programmés !
                 </div>
               ) : (
-                conflicts.map(conf => (
-                  <div key={conf.id} className={styles.alertItem}>
-                    <span className={styles.alertIcon}>⚠️</span>
-                    <div className={styles.alertContent}>
-                      <span className={styles.alertTitle}>Conflit de chevauchement</span>
-                      <span className={styles.alertDesc}>{conf.message}</span>
+                conflicts.map(conf => {
+                  let title = "Conflit de planification";
+                  if (conf.id.endsWith("-overlap")) title = "Double emploi / Chevauchement";
+                  else if (conf.id.endsWith("-sameday")) title = "Deux examens le même jour";
+                  else if (conf.id.endsWith("-delay")) title = "Délai de 2 jours non respecté";
+
+                  return (
+                    <div key={conf.id} className={styles.alertItem}>
+                      <span className={styles.alertIcon}>⚠️</span>
+                      <div className={styles.alertContent}>
+                        <span className={styles.alertTitle}>{title}</span>
+                        <span className={styles.alertDesc}>{conf.message}</span>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

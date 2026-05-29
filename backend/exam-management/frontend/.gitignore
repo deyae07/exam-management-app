@@ -22,3 +22,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Application properties (secrets)
+src/main/resources/application.properties

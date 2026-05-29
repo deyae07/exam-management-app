@@ -69,6 +69,11 @@ public class ExamenService {
         existing.setHeureDebut(updated.getHeureDebut());
         existing.setDuree(updated.getDuree());
         existing.setStatut(updated.getStatut());
+        existing.setFiliere(updated.getFiliere());
+        existing.setMatiere(updated.getMatiere());
+        existing.setSemestre(updated.getSemestre());
+
+        verifierConflits(existing); // on sauvegarde existing, pas updated
 
         return examenRepository.save(existing); // on sauvegarde existing, pas updated
     }
@@ -82,39 +87,58 @@ public class ExamenService {
     }
     private void verifierConflits(Examen nouvelExamen) {
         System.out.println("=== VERIFICATION CONFLITS ===");
+        if (nouvelExamen.getFiliere() == null || nouvelExamen.getDateExamen() == null) {
+            return;
+        }
         System.out.println("Filiere ID : " + nouvelExamen.getFiliere().getId());
         System.out.println("Date : " + nouvelExamen.getDateExamen());
 
-        // 1. Récupère tous les examens du même jour et de la même filière
+        // 1. Récupère tous les examens de la même filière
         List<Examen> examensExistants = examenRepository
-                .findByFiliereIdAndDateExamen(
-                        nouvelExamen.getFiliere().getId(),
-                        nouvelExamen.getDateExamen()
-                );
+                .findByFiliereId(nouvelExamen.getFiliere().getId());
 
-        System.out.println("Examens trouvés : " + examensExistants.size());
+        System.out.println("Examens de la filière trouvés : " + examensExistants.size());
 
-        // 2. Calcule l'heure de fin du nouvel examen
-        LocalTime finNouvel = nouvelExamen.getHeureDebut()
-                .plusMinutes(nouvelExamen.getDuree());
-
-        // 3. Pour chaque examen existant, vérifie le chevauchement
+        // 2. Vérifie les contraintes pour chaque examen existant
         for (Examen existant : examensExistants) {
-            LocalTime finExistant = existant.getHeureDebut()
-                    .plusMinutes(existant.getDuree());
+            // Ignorer l'examen en cours de modification
+            if (existant.getId() != null && existant.getId().equals(nouvelExamen.getId())) {
+                continue;
+            }
+            if (existant.getDateExamen() == null) {
+                continue;
+            }
 
-            boolean chevauchement =
-                    nouvelExamen.getHeureDebut().isBefore(finExistant) &&
-                            finNouvel.isAfter(existant.getHeureDebut());
+            long joursDiff = Math.abs(java.time.temporal.ChronoUnit.DAYS.between(nouvelExamen.getDateExamen(), existant.getDateExamen()));
 
-            if (chevauchement) {
+            // Contrainte 2 & 3: écart minimum de 2 jours
+            if (joursDiff < 2) {
+                String errorMsg;
+                if (joursDiff == 0) {
+                    // Même jour
+                    LocalTime finNouvel = nouvelExamen.getHeureDebut()
+                            .plusMinutes(nouvelExamen.getDuree());
+                    LocalTime finExistant = existant.getHeureDebut()
+                            .plusMinutes(existant.getDuree());
+                    boolean chevauchement =
+                            nouvelExamen.getHeureDebut().isBefore(finExistant) &&
+                                    finNouvel.isAfter(existant.getHeureDebut());
+
+                    if (chevauchement) {
+                        errorMsg = "Conflit détecté : Double emploi (les horaires se chevauchent) avec l'examen '" + existant.getTitre() + "' le " + existant.getDateExamen();
+                    } else {
+                        errorMsg = "Conflit détecté : Deux examens de la même filière ne peuvent pas être programmés le même jour (Examen existant: '" + existant.getTitre() + "')";
+                    }
+                } else {
+                    // Écart de 1 jour
+                    errorMsg = "Conflit détecté : Le délai minimum de 2 jours n'est pas respecté avec l'examen '" + existant.getTitre() + "' (programmé le " + existant.getDateExamen() + ")";
+                }
+
                 notificationService.envoyerAlertConflit(
                         adminEmail,
-                        "Conflit avec l'examen : " + existant.getTitre()
+                        errorMsg
                 );
-                throw new ConflitExamenException(
-                        "Conflit détecté avec l'examen : " + existant.getTitre()
-                );
+                throw new ConflitExamenException(errorMsg);
             }
         }
     }
