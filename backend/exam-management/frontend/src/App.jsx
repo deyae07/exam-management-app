@@ -7,6 +7,7 @@ import ExamenPage from './pages/ExamenPage';
 import DashboardAdmin from './pages/DashboardAdmin';
 import DashboardResponsable from './pages/DashboardResponsable';
 import LandingPage from './pages/LandingPage';
+import DashboardEnseignant from "./pages/DashboardEnseignant.jsx";
 
 
 function App() {
@@ -43,6 +44,14 @@ function App() {
               </PrivateRoute>
             } 
           />
+            <Route
+                path="/dashboardEnseignant"
+                element={
+                    <PrivateRoute allowedRoles={['ENSEIGNANT']}>
+                        <DashboardEnseignant />
+                    </PrivateRoute>
+                }
+            />
           
           {/* Default route redirects to /login */}
           <Route path="*" element={<Navigate to="/login" replace />} />

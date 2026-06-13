@@ -1,6 +1,7 @@
 package com.pfa.exam_management.controller;
 
 import com.pfa.exam_management.model.Utilisateur;
+import com.pfa.exam_management.model.Role;
 import com.pfa.exam_management.service.UtilisateurService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -50,5 +51,11 @@ public class UtilisateurController {
     @PatchMapping("/{id}/toggle")
     public ResponseEntity<Utilisateur> toggleActif(@PathVariable Long id) {
         return ResponseEntity.ok(utilisateurService.toggleActif(id));
+    }
+
+    // GET /api/utilisateurs/enseignants
+    @GetMapping("/enseignants")
+    public ResponseEntity<List<Utilisateur>> getEnseignants() {
+        return ResponseEntity.ok(utilisateurService.getUtilisateursByRole(Role.ENSEIGNANT));
     }
 }

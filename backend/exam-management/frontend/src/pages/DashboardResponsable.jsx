@@ -20,6 +20,7 @@ const DashboardResponsable = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [enseignants, setEnseignants] = useState([]);
   
   // Auto-generation form states
   const [anneeUniv, setAnneeUniv] = useState('2025/2026');
@@ -31,11 +32,13 @@ const DashboardResponsable = () => {
   const [showExamenModal, setShowExamenModal] = useState(false);
   const [showMatiereModal, setShowMatiereModal] = useState(false);
   const [showSemestreModal, setShowSemestreModal] = useState(false);
+  const [showAssignModal, setShowAssignModal] = useState(false);
 
   // Modal editing targets (null for create)
   const [editExamen, setEditExamen] = useState(null);
   const [editMatiere, setEditMatiere] = useState(null);
   const [editSemestre, setEditSemestre] = useState(null);
+  const [assignForm, setAssignForm] = useState({ examenId: '', enseignantId: '' });
 
   // Modal form states
   const [examenForm, setExamenForm] = useState({
@@ -72,12 +75,13 @@ const DashboardResponsable = () => {
     setLoading(true);
     setErrorMsg('');
     try {
-      const [resEx, resMat, resSem, resFil, resPlan] = await Promise.all([
+      const [resEx, resMat, resSem, resFil, resPlan, resUtil] = await Promise.all([
         api.get('/examens'),
         api.get('/matieres'),
         api.get('/semestres'),
         api.get('/filieres'),
-        api.get('/plannings')
+        api.get('/plannings'),
+        api.get('/utilisateurs')
       ]);
       
       const toArray = (d) => Array.isArray(d) ? d : d?.content || d?.data || [];
@@ -87,6 +91,8 @@ const DashboardResponsable = () => {
       setSemestres(toArray(resSem.data));
       setFilieres(toArray(resFil.data));
       setPlannings(toArray(resPlan.data));
+      const users = toArray(resUtil.data);
+      setEnseignants(users.filter(u => u.role === 'ENSEIGNANT' && u.active));
     } catch (err) {
       console.error(err);
       setErrorMsg('Erreur lors du chargement des données. Veuillez réessayer.');
@@ -250,6 +256,28 @@ const DashboardResponsable = () => {
       semestreId: ex.semestre?.id || ''
     });
     setShowExamenModal(true);
+  };
+
+  const openAssignModal = (ex) => {
+    setAssignForm({ examenId: ex.id, enseignantId: ex.enseignant?.id || '' });
+    setShowAssignModal(true);
+  };
+
+  const handleAssignSubmit = async (e) => {
+    e.preventDefault();
+    if (!assignForm.enseignantId) {
+      alert('Veuillez sélectionner un enseignant.');
+      return;
+    }
+    try {
+      await api.put(`/examens/${assignForm.examenId}/assigner?enseignantId=${assignForm.enseignantId}`);
+      setSuccessMsg('Enseignant assigné avec succès.');
+      setShowAssignModal(false);
+      fetchData();
+    } catch (err) {
+      console.error(err);
+      alert(err.response?.data?.message || 'Erreur lors de l\'assignation.');
+    }
   };
 
   const handleExamenSubmit = async (e) => {
@@ -643,6 +671,7 @@ const DashboardResponsable = () => {
                 <th>Date</th>
                 <th>Heure</th>
                 <th>Durée</th>
+                <th>Enseignant</th>
                 <th>Statut</th>
                 <th>Actions</th>
               </tr>
@@ -658,6 +687,13 @@ const DashboardResponsable = () => {
                   <td>{ex.heureDebut ? ex.heureDebut.substring(0, 5) : 'N/A'}</td>
                   <td>{ex.duree} min</td>
                   <td>
+                    {ex.enseignant ? 
+                      <span style={{fontWeight: 500, color: 'var(--primary)'}}>{ex.enseignant.nom} {ex.enseignant.prenom}</span> 
+                      : 
+                      <span style={{color: '#ef4444', fontSize: '0.85rem'}}>Non assigné</span>
+                    }
+                  </td>
+                  <td>
                     <span className={`${styles.statusBadge} ${
                       ex.statut === 'PUBLIE' ? styles.badgePublished : 
                       ex.statut === 'PLANIFIE' ? styles.badgePlanned : styles.badgeDraft
@@ -666,8 +702,9 @@ const DashboardResponsable = () => {
                     </span>
                   </td>
                   <td className={styles.actionsCell}>
-                    <button onClick={() => openEditExamen(ex)} className={styles.iconBtn}>✏️</button>
-                    <button onClick={() => handleDeleteExamen(ex.id)} className={`${styles.iconBtn} ${styles.delete}`}>🗑️</button>
+                    <button onClick={() => openAssignModal(ex)} className={styles.iconBtn} title="Assigner un enseignant">👤</button>
+                    <button onClick={() => openEditExamen(ex)} className={styles.iconBtn} title="Modifier">✏️</button>
+                    <button onClick={() => handleDeleteExamen(ex.id)} className={`${styles.iconBtn} ${styles.delete}`} title="Supprimer">🗑️</button>
                   </td>
                 </tr>
               ))}
@@ -1138,6 +1175,39 @@ const DashboardResponsable = () => {
               <div className={styles.modalFooter}>
                 <button type="button" onClick={() => setShowSemestreModal(false)} className={styles.secondaryBtn}>Annuler</button>
                 <button type="submit" className={styles.primaryBtn}>Enregistrer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ASSIGN ENSEIGNANT MODAL */}
+      {showAssignModal && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalCard}>
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>Assigner un Enseignant</h3>
+              <button onClick={() => setShowAssignModal(false)} className={styles.iconBtn}>✕</button>
+            </div>
+            <form onSubmit={handleAssignSubmit} className={styles.modalBody}>
+              <div className={styles.inputGroup}>
+                <label>Sélectionner l'Enseignant *</label>
+                <select 
+                  className={styles.select}
+                  value={assignForm.enseignantId}
+                  onChange={(e) => setAssignForm({...assignForm, enseignantId: e.target.value})}
+                  required
+                >
+                  <option value="">-- Choisir un enseignant --</option>
+                  {enseignants.map(ens => (
+                    <option key={ens.id} value={ens.id}>{ens.nom} {ens.prenom}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className={styles.modalFooter}>
+                <button type="button" onClick={() => setShowAssignModal(false)} className={styles.secondaryBtn}>Annuler</button>
+                <button type="submit" className={styles.primaryBtn}>Assigner</button>
               </div>
             </form>
           </div>

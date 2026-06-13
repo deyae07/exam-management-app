@@ -1,13 +1,16 @@
 package com.pfa.exam_management.controller;
 
 import com.pfa.exam_management.model.Examen;
-import com.pfa.exam_management.model.Matiere;
 import com.pfa.exam_management.service.ExamenService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/api/examens")
@@ -16,6 +19,40 @@ public class ExamenController {
 
     @Autowired
     private ExamenService examenService;
+
+    @Autowired
+    private com.pfa.exam_management.repository.UtilisateurRepository utilisateurRepo;
+    
+    @Autowired
+    private com.pfa.exam_management.service.NotificationService notifService;
+
+    @GetMapping("/debug-mail")
+    public ResponseEntity<Map<String, Object>> debugMail() {
+        Map<String, Object> debug = new HashMap<>();
+        List<com.pfa.exam_management.model.Utilisateur> students = utilisateurRepo.findByRole(com.pfa.exam_management.model.Role.ETUDIANT);
+        debug.put("total_students", students.size());
+        
+        long activeStudents = students.stream().filter(com.pfa.exam_management.model.Utilisateur::isActive).count();
+        debug.put("active_students", activeStudents);
+        
+        long withFiliere = students.stream().filter(u -> u.getFiliere() != null).count();
+        debug.put("students_with_filiere", withFiliere);
+        
+        try {
+            if (!students.isEmpty()) {
+                com.pfa.exam_management.model.Examen fakeExamen = new com.pfa.exam_management.model.Examen();
+                fakeExamen.setTitre("DEBUG EXAM");
+                fakeExamen.setDateExamen(java.time.LocalDate.now());
+                fakeExamen.setHeureDebut(java.time.LocalTime.now());
+                fakeExamen.setDuree(60);
+                notifService.envoyerConvocation(students.get(0), fakeExamen);
+                debug.put("mail_sent_to", students.get(0).getEmail());
+            }
+        } catch(Exception e) {
+            debug.put("mail_error", e.getMessage());
+        }
+        return ResponseEntity.ok(debug);
+    }
 
     @GetMapping
     public ResponseEntity<List<Examen>> getAllExamens() {
@@ -51,4 +88,28 @@ public class ExamenController {
     public ResponseEntity<List<Examen>> getExamensByFiliere(@PathVariable Long filiereId) {
         return ResponseEntity.ok(examenService.getExamensByFiliere(filiereId));
     }
+
+    /**
+     * PUT /api/examens/{id}/assigner?enseignantId=X
+     * Rôles : ADMIN, RESPONSABLE
+     */
+    @PutMapping("/{id}/assigner")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('RESPONSABLE')")
+    public ResponseEntity<Examen> assignerEnseignant(
+            @PathVariable Long id,
+            @RequestParam Long enseignantId) {
+        return ResponseEntity.ok(examenService.assignerEnseignant(id, enseignantId));
+    }
+
+    /**
+     * GET /api/examens/mes-examens
+     * Rôle : ENSEIGNANT — filtre par enseignant_id = userId extrait du token JWT
+     */
+    @GetMapping("/mes-examens")
+    @PreAuthorize("hasRole('ENSEIGNANT')")
+    public ResponseEntity<List<Examen>> getMesExamens(Authentication authentication) {
+        String email = authentication.getName();
+        return ResponseEntity.ok(examenService.getMesExamens(email));
+    }
 }
+

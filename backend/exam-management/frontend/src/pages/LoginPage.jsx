@@ -25,6 +25,8 @@ const LoginPage = () => {
         navigate('/dashboardAdmin');
       } else if (user.role === 'RESPONSABLE') {
         navigate('/dashboardResponsable');
+      } else if (user.role === 'ENSEIGNANT') {
+        navigate('/dashboardEnseignant');
       } else {
         navigate('/');
       }

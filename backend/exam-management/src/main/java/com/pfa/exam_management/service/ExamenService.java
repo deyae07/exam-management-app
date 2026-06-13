@@ -8,9 +8,11 @@ import com.pfa.exam_management.model.Role;
 import com.pfa.exam_management.model.Utilisateur;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.Collections;
 
 import java.time.LocalTime;
@@ -80,6 +82,27 @@ public class ExamenService {
 
     public void deleteExamen(Long id) {
         examenRepository.deleteById(id);
+    }
+
+    public Examen assignerEnseignant(Long examenId, Long enseignantId) {
+        Examen examen = examenRepository.findById(examenId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Examen non trouvé"));
+
+        Utilisateur enseignant = utilisateurRepository.findById(enseignantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur non trouvé"));
+
+        if (enseignant.getRole() != Role.ENSEIGNANT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'utilisateur sélectionné n'a pas le rôle ENSEIGNANT");
+        }
+
+        examen.setEnseignant(enseignant);
+        return examenRepository.save(examen);
+    }
+
+    public List<Examen> getMesExamens(String email) {
+        Utilisateur enseignant = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur non trouvé"));
+        return examenRepository.findByEnseignantId(enseignant.getId());
     }
 
     public List<Examen> getExamensByFiliere(Long filiereId) {

@@ -45,4 +45,10 @@ public class Examen {
     @JoinColumn(name = "semestre_id")
     @JsonIgnoreProperties({"examens", "matieres", "filiere", "etudiants", "hibernateLazyInitializer", "handler"})
     private Semestre semestre;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "enseignant_id", nullable = true)
+    @JsonIgnoreProperties({"semestre", "filiere", "motDePasse", "hibernateLazyInitializer", "handler"})
+    private Utilisateur enseignant;
 }
+

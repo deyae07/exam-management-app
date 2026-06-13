@@ -16,5 +16,6 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     List<Utilisateur> findByFiliere(Filiere filiere);
     List<Utilisateur> findByFiliereAndRoleAndActiveTrue(Filiere filiere, Role role);
     List<Utilisateur> findBySemestre(Semestre semestre);
+    List<Utilisateur> findByRole(Role role);
 }
 

@@ -2,6 +2,7 @@ package com.pfa.exam_management.service;
 
 import com.pfa.exam_management.model.Utilisateur;
 import com.pfa.exam_management.repository.UtilisateurRepository;
+import com.pfa.exam_management.model.Role;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -64,5 +65,10 @@ utilisateurRepository.deleteById(id);    }
         utilisateur.setActive(!utilisateur.isActive());
 
         return utilisateurRepository.save(utilisateur);
+    }
+
+    // 6. Récupérer les utilisateurs par rôle
+    public List<Utilisateur> getUtilisateursByRole(Role role) {
+        return utilisateurRepository.findByRole(role);
     }
 }

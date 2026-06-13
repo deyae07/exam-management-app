@@ -18,7 +18,9 @@ public interface ExamenRepository extends JpaRepository<Examen, Long> {
     List<Examen> findByStatut(StatutExamen statut);
     List<Examen> findByDateExamen(LocalDate date);
     List<Examen> findBySemestreId(Long semestreId);
+    List<Examen> findByEnseignantId(Long enseignantId);
 
     @Query("SELECT e FROM Examen e JOIN FETCH e.matiere m WHERE e.semestre.id = :semestreId")
     List<Examen> findBySemestreIdWithMatiere(@Param("semestreId") Long semestreId);
 }
+
