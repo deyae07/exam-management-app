@@ -5,6 +5,8 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @Entity
@@ -35,5 +37,8 @@ public class Copie {
     @ManyToOne
     @JoinColumn(name = "Examen_id")
     private Examen examen;
+
+    @OneToMany(mappedBy = "copie", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ReponseEtudiant> reponsesEtudiant = new ArrayList<>();
 }
 

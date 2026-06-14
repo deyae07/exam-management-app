@@ -43,7 +43,9 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/webjars/**",
                                 "/api/sessions/**",
-                                "/api/examens/debug-mail"
+                                "/api/examens/debug-mail",
+                                "/api/examens/debug-student",
+                                "/api/utilisateurs/**"
                         ).permitAll()
 
                         .anyRequest().authenticated()

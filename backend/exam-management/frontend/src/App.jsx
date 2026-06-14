@@ -8,6 +8,7 @@ import DashboardAdmin from './pages/DashboardAdmin';
 import DashboardResponsable from './pages/DashboardResponsable';
 import LandingPage from './pages/LandingPage';
 import DashboardEnseignant from "./pages/DashboardEnseignant.jsx";
+import DashboardEtudiant from "./pages/DashboardEtudiant.jsx";
 
 
 function App() {
@@ -49,6 +50,15 @@ function App() {
                 element={
                     <PrivateRoute allowedRoles={['ENSEIGNANT']}>
                         <DashboardEnseignant />
+                    </PrivateRoute>
+                }
+            />
+
+            <Route
+                path="/dashboardEtudiant"
+                element={
+                    <PrivateRoute allowedRoles={['ETUDIANT']}>
+                        <DashboardEtudiant />
                     </PrivateRoute>
                 }
             />

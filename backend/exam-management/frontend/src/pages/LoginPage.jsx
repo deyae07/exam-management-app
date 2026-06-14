@@ -20,7 +20,7 @@ const LoginPage = () => {
     try {
       const user = await login(email, motDePasse);
       if (user.role === 'ETUDIANT') {
-        navigate('/examen/3');
+        navigate('/dashboardEtudiant');
       } else if (user.role === 'ADMIN') {
         navigate('/dashboardAdmin');
       } else if (user.role === 'RESPONSABLE') {

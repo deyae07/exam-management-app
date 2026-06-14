@@ -15,22 +15,25 @@ const AdminUsers = () => {
 
   // Form State
   const [formData, setFormData] = useState({
-    nom: '', prenom: '', email: '', role: 'ETUDIANT', filiereId: '', motDePasse: '', active: true
+    nom: '', prenom: '', email: '', role: 'ETUDIANT', filiereId: '', semestreId: '', motDePasse: '', active: true
   });
 
   const [users, setUsers] = useState([]);
   const [filieres, setFilieres] = useState([]);
+  const [semestres, setSemestres] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [usersRes, filieresRes] = await Promise.all([
+      const [usersRes, filieresRes, semestresRes] = await Promise.all([
         api.get('/utilisateurs'),
-        api.get('/filieres')
+        api.get('/filieres'),
+        api.get('/semestres')
       ]);
       setUsers(Array.isArray(usersRes.data) ? usersRes.data : usersRes.data?.content || []);
       setFilieres(Array.isArray(filieresRes.data) ? filieresRes.data : filieresRes.data?.content || []);
+      setSemestres(Array.isArray(semestresRes.data) ? semestresRes.data : semestresRes.data?.content || []);
     } catch (err) {
       console.error('Erreur lors du chargement des données:', err);
     } finally {
@@ -94,6 +97,7 @@ const AdminUsers = () => {
     try {
       // Find the filiere object to send the correct structure
       const filiereObj = filieres.find(f => f.id === parseInt(formData.filiereId)) || null;
+      const semestreObj = semestres.find(s => s.id === parseInt(formData.semestreId)) || null;
 
       const newUser = {
         nom: formData.nom,
@@ -102,6 +106,7 @@ const AdminUsers = () => {
         motDePasse: formData.motDePasse,
         role: formData.role,
         filiere: filiereObj,
+        semestre: semestreObj,
         active: true
       };
 
@@ -119,12 +124,14 @@ const AdminUsers = () => {
     e.preventDefault();
     try {
       const filiereObj = filieres.find(f => f.id === parseInt(formData.filiereId)) || null;
+      const semestreObj = semestres.find(s => s.id === parseInt(formData.semestreId)) || null;
       const updatedUser = {
         nom: formData.nom,
         prenom: formData.prenom,
         email: formData.email,
         role: formData.role,
         filiere: filiereObj,
+        semestre: semestreObj,
         active: formData.active
       };
       if (formData.motDePasse) {
@@ -165,6 +172,7 @@ const AdminUsers = () => {
       email: user.email,
       role: user.role,
       filiereId: user.filiere ? user.filiere.id : '',
+      semestreId: user.semestre ? user.semestre.id : '',
       motDePasse: '',
       active: user.active
     });
@@ -186,7 +194,7 @@ const AdminUsers = () => {
   };
 
   const resetForm = () => {
-    setFormData({ nom: '', prenom: '', email: '', role: 'ETUDIANT', filiereId: '', motDePasse: '', active: true });
+    setFormData({ nom: '', prenom: '', email: '', role: 'ETUDIANT', filiereId: '', semestreId: '', motDePasse: '', active: true });
   };
 
   return (
@@ -367,7 +375,7 @@ const AdminUsers = () => {
                   <label className="text-sm font-medium text-[#94A3B8]">Filière</label>
                   <select
                     value={formData.filiereId}
-                    onChange={e => setFormData({...formData, filiereId: e.target.value})}
+                    onChange={e => setFormData({...formData, filiereId: e.target.value, semestreId: ''})}
                     className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]"
                     disabled={formData.role === 'ADMIN'}
                   >
@@ -377,6 +385,25 @@ const AdminUsers = () => {
                     ))}
                   </select>
                 </div>
+
+                {formData.role === 'ETUDIANT' && (
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-medium text-[#94A3B8]">Semestre</label>
+                    <select
+                      value={formData.semestreId}
+                      onChange={e => setFormData({...formData, semestreId: e.target.value})}
+                      className="bg-[#0F172A] border border-white/10 rounded-xl px-4 py-2.5 text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]"
+                    >
+                      <option value="">Aucun</option>
+                      {semestres
+                        .filter(s => !formData.filiereId || (s.filiere && s.filiere.id === parseInt(formData.filiereId)))
+                        .map(s => (
+                          <option key={s.id} value={s.id}>{s.nom || '—'}</option>
+                        ))
+                      }
+                    </select>
+                  </div>
+                )}
 
                 <div className="flex flex-col gap-2 md:col-span-2">
                   <label className="text-sm font-medium text-[#94A3B8]">
@@ -475,6 +502,12 @@ const AdminUsers = () => {
                   <span className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Filière</span>
                   <span className="text-[#F8FAFC] font-medium">{selectedUser.filiere?.nom || '—'}</span>
                 </div>
+                {selectedUser.role === 'ETUDIANT' && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Semestre</span>
+                    <span className="text-[#F8FAFC] font-medium">{selectedUser.semestre?.nom || '—'}</span>
+                  </div>
+                )}
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wider">Statut</span>
                   <div className="flex items-center gap-2 text-sm font-medium">

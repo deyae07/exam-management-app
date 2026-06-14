@@ -71,6 +71,20 @@ public class NotificationService {
         mailSender.send(message);
     }
 
+    public void envoyerResultat(Utilisateur etudiant, Examen examen, float note) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(etudiant.getEmail());
+        message.setSubject("Résultat - " + examen.getTitre());
+        message.setText(
+                "Bonjour " + etudiant.getPrenom() + " " + etudiant.getNom() + ",\n\n" +
+                        "Votre copie pour l'examen \"" + examen.getTitre() + "\" a été corrigée.\n" +
+                        "Note obtenue : " + note + "/20\n\n" +
+                        "Connectez-vous à votre espace étudiant pour consulter le détail.\n\n" +
+                        "Cordialement"
+        );
+        mailSender.send(message);
+    }
+
     @Autowired
     private UtilisateurRepository utilisateurRepository;
     @Autowired

@@ -21,6 +21,7 @@ public class QuestionService {
     private final ExamenRepository examenRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final SessionExamenRepository sessionExamenRepository;
+    private final SessionEtudiantService sessionEtudiantService;
 
     // ─── Vérifier que la session de l'examen n'est pas active ou terminée ────
     private void verifierSessionNonActive(Long examenId) {
@@ -93,6 +94,44 @@ public class QuestionService {
         }
 
         return questionRepository.findByExamenIdOrderByOrdre(examenId);
+    }
+
+    // ─── Questions pour passage étudiant (sans champ correcte) ───────────────
+    public List<Question> getQuestionsPourPasser(Long examenId, String email) {
+        Utilisateur etudiant = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur non trouvé"));
+
+        if (etudiant.getRole() != Role.ETUDIANT) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé aux étudiants.");
+        }
+
+        Examen examen = examenRepository.findById(examenId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Examen non trouvé"));
+
+        if (etudiant.getFiliere() == null || etudiant.getSemestre() == null
+                || examen.getFiliere() == null || examen.getSemestre() == null
+                || !examen.getFiliere().getId().equals(etudiant.getFiliere().getId())
+                || !examen.getSemestre().getId().equals(etudiant.getSemestre().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cet examen ne vous concerne pas.");
+        }
+
+        sessionEtudiantService.verifierSessionEnCours(etudiant.getId(), examenId);
+
+        return questionRepository.findByExamenIdOrderByOrdre(examenId);
+    }
+
+    public Map<String, Object> toMapEtudiant(Question q) {
+        return Map.of(
+            "id", q.getId(),
+            "contenu", q.getContenu(),
+            "type", q.getType(),
+            "note", q.getNote(),
+            "ordre", q.getOrdre(),
+            "reponses", q.getReponses().stream().map(r -> Map.of(
+                "id", r.getId(),
+                "contenu", r.getContenu()
+            )).toList()
+        );
     }
 
     // ─── Modifier une question ────────────────────────────────────────────────

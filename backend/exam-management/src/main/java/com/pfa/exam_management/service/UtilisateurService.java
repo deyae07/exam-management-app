@@ -19,6 +19,12 @@ public class UtilisateurService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private com.pfa.exam_management.repository.FiliereRepository filiereRepository;
+
+    @Autowired
+    private com.pfa.exam_management.repository.SemestreRepository semestreRepository;
+
     // 1. Récupérer tous les utilisateurs
     public List<Utilisateur> getAllUtilisateurs() {
         utilisateurRepository.findAll();
@@ -38,12 +44,25 @@ public class UtilisateurService {
 
         utilisateur.setNom(updated.getNom());
         utilisateur.setPrenom(updated.getPrenom());
-        utilisateur.setSemestre(updated.getSemestre());
         utilisateur.setEmail(updated.getEmail());
         utilisateur.setRole(updated.getRole());
         
-        if (updated.getFiliere() != null) {
-            utilisateur.setFiliere(updated.getFiliere());
+        if (updated.getFiliere() != null && updated.getFiliere().getId() != null) {
+            utilisateur.setFiliere(filiereRepository.findById(updated.getFiliere().getId()).orElse(null));
+        } else {
+            utilisateur.setFiliere(null);
+        }
+
+        if (updated.getSemestre() != null && updated.getSemestre().getId() != null) {
+            utilisateur.setSemestre(semestreRepository.findById(updated.getSemestre().getId()).orElse(null));
+        } else {
+            utilisateur.setSemestre(null);
+        }
+
+        if (utilisateur.getRole() == Role.ETUDIANT) {
+            if (utilisateur.getFiliere() == null || utilisateur.getSemestre() == null) {
+                throw new RuntimeException("Un étudiant doit obligatoirement être affecté à une filière et un semestre.");
+            }
         }
         
         if (updated.getMotDePasse() != null && !updated.getMotDePasse().isEmpty()) {

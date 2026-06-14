@@ -72,4 +72,17 @@ public class QuestionController {
         questionService.deleteQuestion(id, authentication.getName());
         return ResponseEntity.ok("Question supprimée.");
     }
+
+    /**
+     * GET /api/questions/examen/{examenId}/passer
+     * Rôle : ETUDIANT — questions sans le champ correcte, session EN_COURS requise
+     */
+    @GetMapping("/examen/{examenId}/passer")
+    @PreAuthorize("hasRole('ETUDIANT')")
+    public ResponseEntity<List<Map<String, Object>>> getQuestionsPourPasser(
+            @PathVariable Long examenId,
+            Authentication authentication) {
+        List<Question> questions = questionService.getQuestionsPourPasser(examenId, authentication.getName());
+        return ResponseEntity.ok(questions.stream().map(questionService::toMapEtudiant).toList());
+    }
 }

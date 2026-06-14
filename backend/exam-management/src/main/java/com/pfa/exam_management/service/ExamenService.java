@@ -3,6 +3,7 @@ package com.pfa.exam_management.service;
 import com.pfa.exam_management.exception.ConflitExamenException;
 import com.pfa.exam_management.model.Examen;
 import com.pfa.exam_management.repository.ExamenRepository;
+import com.pfa.exam_management.repository.CopieRepository;
 import com.pfa.exam_management.repository.UtilisateurRepository;
 import com.pfa.exam_management.model.Role;
 import com.pfa.exam_management.model.Utilisateur;
@@ -16,7 +17,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Collections;
 
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -28,6 +31,12 @@ public class ExamenService {
     private NotificationService notificationService;
     @Autowired
     private UtilisateurRepository utilisateurRepository;
+
+    @Autowired
+    private SessionEtudiantService sessionEtudiantService;
+
+    @Autowired
+    private CopieRepository copieRepository;
 
     @Value("${admin.email}")
     private String adminEmail;
@@ -107,6 +116,40 @@ public class ExamenService {
 
     public List<Examen> getExamensByFiliere(Long filiereId) {
         return examenRepository.findByFiliereId(filiereId);
+    }
+
+    public List<Map<String, Object>> getMesExamensEtudiant(String email) {
+        Utilisateur etudiant = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur non trouvé"));
+
+        if (etudiant.getRole() != Role.ETUDIANT) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé aux étudiants.");
+        }
+
+        if (etudiant.getFiliere() == null || etudiant.getSemestre() == null) {
+            return Collections.emptyList();
+        }
+
+        List<Examen> examens = examenRepository.findByFiliereIdAndSemestreIdWithMatiere(
+                etudiant.getFiliere().getId(),
+                etudiant.getSemestre().getId()
+        );
+
+        return examens.stream().map(examen -> toExamenEtudiantMap(examen, etudiant)).toList();
+    }
+
+    private Map<String, Object> toExamenEtudiantMap(Examen examen, Utilisateur etudiant) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("id", examen.getId());
+        map.put("titre", examen.getTitre());
+        map.put("dateExamen", examen.getDateExamen() != null ? examen.getDateExamen().toString() : "");
+        map.put("heureDebut", examen.getHeureDebut() != null ? examen.getHeureDebut().toString() : "");
+        map.put("duree", examen.getDuree());
+        map.put("statut", examen.getStatut() != null ? examen.getStatut().name() : "");
+        map.put("matiereNom", examen.getMatiere() != null ? examen.getMatiere().getNom() : "");
+        map.put("statutSession", sessionEtudiantService.determinerStatutAffiche(etudiant, examen));
+        map.put("copieSoumise", copieRepository.existsByUtilisateurIdAndExamenId(etudiant.getId(), examen.getId()));
+        return map;
     }
     private void verifierConflits(Examen nouvelExamen) {
         System.out.println("=== VERIFICATION CONFLITS ===");

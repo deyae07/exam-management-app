@@ -1,5 +1,7 @@
 package com.pfa.exam_management.service;
 
+import com.pfa.exam_management.dto.ReponseSoumissionDto;
+import com.pfa.exam_management.dto.SoumettreCopieRequest;
 import com.pfa.exam_management.model.*;
 import com.pfa.exam_management.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,15 +22,27 @@ public class CopieService {
     private final CopieRepository copieRepository;
     private final ExamenRepository examenRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final QuestionRepository questionRepository;
+    private final ReponseRepository reponseRepository;
+    private final SessionExamenRepository sessionExamenRepository;
+    private final SessionEtudiantService sessionEtudiantService;
+    private final NotificationService notificationService;
 
-    // ─── Vérifier que l'examen appartient à l'enseignant connecté ────────────
     private void verifierPropriete(Examen examen, Long enseignantId) {
         if (examen.getEnseignant() == null || examen.getEnseignant().getId() != enseignantId) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cet examen ne vous appartient pas.");
         }
     }
 
-    // ─── Récupérer les copies d'un examen (pour l'enseignant) ────────────────
+    private Utilisateur getEtudiant(String email) {
+        Utilisateur etudiant = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur non trouvé"));
+        if (etudiant.getRole() != Role.ETUDIANT) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé aux étudiants.");
+        }
+        return etudiant;
+    }
+
     public List<Map<String, Object>> getCopiesByExamen(Long examenId, String email) {
         Utilisateur enseignant = utilisateurRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur non trouvé"));
@@ -41,7 +57,6 @@ public class CopieService {
                 .toList();
     }
 
-    // ─── Noter une copie (mettre corrigee = true) ─────────────────────────────
     @Transactional
     public Map<String, Object> noterCopie(Long copieId, float note, String commentaire, String email) {
         Utilisateur enseignant = utilisateurRepository.findByEmail(email)
@@ -52,14 +67,126 @@ public class CopieService {
 
         verifierPropriete(copie.getExamen(), enseignant.getId());
 
+        boolean etaitCorrigee = copie.isCorrigee();
         copie.setNote(note);
         copie.setCommentaire(commentaire);
         copie.setCorrigee(true);
 
-        return toMap(copieRepository.save(copie));
+        Copie saved = copieRepository.save(copie);
+
+        if (!etaitCorrigee) {
+            notificationService.envoyerResultat(saved.getUtilisateur(), saved.getExamen(), saved.getNote());
+        }
+
+        return toMap(saved);
     }
 
-    // ─── DTO map (sans exposer l'entité JPA directement) ─────────────────────
+    @Transactional
+    public Map<String, Object> soumettreCopie(SoumettreCopieRequest request, String email) {
+        Utilisateur etudiant = getEtudiant(email);
+
+        if (request.getExamenId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'identifiant de l'examen est requis.");
+        }
+
+        Examen examen = examenRepository.findById(request.getExamenId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Examen non trouvé"));
+
+        if (etudiant.getFiliere() == null || etudiant.getSemestre() == null
+                || examen.getFiliere() == null || examen.getSemestre() == null
+                || !examen.getFiliere().getId().equals(etudiant.getFiliere().getId())
+                || !examen.getSemestre().getId().equals(etudiant.getSemestre().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cet examen ne vous concerne pas.");
+        }
+
+        SessionExamen session = sessionEtudiantService.verifierSessionEnCours(etudiant.getId(), request.getExamenId());
+
+        if (copieRepository.existsByUtilisateurIdAndExamenId(etudiant.getId(), request.getExamenId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Une copie a déjà été soumise pour cet examen.");
+        }
+
+        List<Question> questions = questionRepository.findByExamenIdOrderByOrdre(request.getExamenId());
+        if (questions.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cet examen ne contient aucune question.");
+        }
+
+        Copie copie = new Copie();
+        copie.setUtilisateur(etudiant);
+        copie.setExamen(examen);
+        copie.setDateSoumission(LocalDateTime.now());
+        copie.setNote(0f);
+        copie.setCorrigee(true);
+
+        float noteQcm = 0f;
+        boolean contientReponseCourte = false;
+
+        for (Question question : questions) {
+            ReponseSoumissionDto reponseDto = trouverReponse(request.getReponses(), question.getId());
+
+            ReponseEtudiant reponseEtudiant = new ReponseEtudiant();
+            reponseEtudiant.setCopie(copie);
+            reponseEtudiant.setQuestion(question);
+
+            if (question.getType() == TypeQuestion.QCM) {
+                if (reponseDto == null || reponseDto.getReponseChoisieId() == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Réponse manquante pour la question QCM #" + question.getId());
+                }
+                Reponse reponseChoisie = reponseRepository.findById(reponseDto.getReponseChoisieId())
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "Réponse invalide pour la question #" + question.getId()));
+                if (!reponseChoisie.getQuestion().getId().equals(question.getId())) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "La réponse choisie n'appartient pas à la question #" + question.getId());
+                }
+                reponseEtudiant.setReponseChoisie(reponseChoisie);
+                if (reponseChoisie.isCorrecte()) {
+                    noteQcm += question.getNote();
+                }
+            } else {
+                contientReponseCourte = true;
+                copie.setCorrigee(false);
+                reponseEtudiant.setTexteLibre(
+                        reponseDto != null && reponseDto.getTexteLibre() != null ? reponseDto.getTexteLibre() : ""
+                );
+            }
+
+            copie.getReponsesEtudiant().add(reponseEtudiant);
+        }
+
+        copie.setNote(noteQcm);
+
+        Copie saved = copieRepository.save(copie);
+
+        session.setHeureFin(LocalDateTime.now());
+        session.setStatut(StatutSession.TERMINE);
+        sessionExamenRepository.save(session);
+
+        if (saved.isCorrigee()) {
+            notificationService.envoyerResultat(etudiant, examen, saved.getNote());
+        }
+
+        Map<String, Object> result = new HashMap<>(toResultatMap(saved));
+        result.put("contientReponseCourte", contientReponseCourte);
+        return result;
+    }
+
+    public List<Map<String, Object>> getMesResultats(String email) {
+        Utilisateur etudiant = getEtudiant(email);
+        return copieRepository.findByUtilisateurId(etudiant.getId()).stream()
+                .map(this::toResultatMap)
+                .toList();
+    }
+
+    private ReponseSoumissionDto trouverReponse(List<ReponseSoumissionDto> reponses, Long questionId) {
+        if (reponses == null) return null;
+        return reponses.stream()
+                .filter(r -> questionId.equals(r.getQuestionId()))
+                .findFirst()
+                .orElse(null);
+    }
+
     private Map<String, Object> toMap(Copie c) {
         return Map.of(
             "id", c.getId(),
@@ -71,5 +198,19 @@ public class CopieService {
             "etudiantPrenom", c.getUtilisateur() != null ? c.getUtilisateur().getPrenom() : "",
             "etudiantEmail", c.getUtilisateur() != null ? c.getUtilisateur().getEmail() : ""
         );
+    }
+
+    private Map<String, Object> toResultatMap(Copie c) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("id", c.getId());
+        map.put("note", c.getNote());
+        map.put("corrigee", c.isCorrigee());
+        map.put("commentaire", c.getCommentaire() != null ? c.getCommentaire() : "");
+        map.put("dateSoumission", c.getDateSoumission() != null ? c.getDateSoumission().toString() : "");
+        map.put("examenId", c.getExamen() != null ? c.getExamen().getId() : null);
+        map.put("examenTitre", c.getExamen() != null ? c.getExamen().getTitre() : "");
+        map.put("matiereNom", c.getExamen() != null && c.getExamen().getMatiere() != null
+                ? c.getExamen().getMatiere().getNom() : "");
+        return map;
     }
 }

@@ -54,6 +54,34 @@ public class ExamenController {
         return ResponseEntity.ok(debug);
     }
 
+    @GetMapping("/debug-student")
+    public ResponseEntity<Map<String, Object>> debugStudent(@RequestParam String email) {
+        Map<String, Object> debug = new HashMap<>();
+        try {
+            java.util.Optional<com.pfa.exam_management.model.Utilisateur> u = utilisateurRepo.findByEmail(email);
+            if(u.isPresent()) {
+                debug.put("filiere_id", u.get().getFiliere() != null ? u.get().getFiliere().getId() : null);
+                debug.put("semestre_id", u.get().getSemestre() != null ? u.get().getSemestre().getId() : null);
+                if(u.get().getFiliere() != null) {
+                    List<Examen> allFiliereExamens = examenService.getExamensByFiliere(u.get().getFiliere().getId());
+                    debug.put("all_examens_filiere", allFiliereExamens.stream().map(e -> Map.of("id", e.getId(), "semestre_id", e.getSemestre() != null ? e.getSemestre().getId() : "null")).toList());
+                }
+            }
+            List<Map<String, Object>> examens = examenService.getMesExamensEtudiant(email);
+            debug.put("status", "success");
+            debug.put("examens", examens);
+        } catch (Exception e) {
+            debug.put("status", "error");
+            debug.put("error_class", e.getClass().getName());
+            debug.put("error_message", e.getMessage());
+            java.io.StringWriter sw = new java.io.StringWriter();
+            java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+            e.printStackTrace(pw);
+            debug.put("stacktrace", sw.toString());
+        }
+        return ResponseEntity.ok(debug);
+    }
+
     @GetMapping
     public ResponseEntity<List<Examen>> getAllExamens() {
         return ResponseEntity.ok(examenService.getAllExamens());
@@ -110,6 +138,16 @@ public class ExamenController {
     public ResponseEntity<List<Examen>> getMesExamens(Authentication authentication) {
         String email = authentication.getName();
         return ResponseEntity.ok(examenService.getMesExamens(email));
+    }
+
+    /**
+     * GET /api/examens/mes-examens/etudiant
+     * Rôle : ETUDIANT — filtre par filière + semestre extraits du token JWT
+     */
+    @GetMapping("/mes-examens/etudiant")
+    @PreAuthorize("hasRole('ETUDIANT')")
+    public ResponseEntity<List<Map<String, Object>>> getMesExamensEtudiant(Authentication authentication) {
+        return ResponseEntity.ok(examenService.getMesExamensEtudiant(authentication.getName()));
     }
 }
 

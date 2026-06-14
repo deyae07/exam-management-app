@@ -37,6 +37,9 @@ public class AuthController {
     private FiliereRepository filiereRepository; // ✅ Ajouté
 
     @Autowired
+    private com.pfa.exam_management.repository.SemestreRepository semestreRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @PostMapping("/login")
@@ -86,6 +89,22 @@ public class AuthController {
             utilisateur.setFiliere(filiere);
         } else {
             utilisateur.setFiliere(null);
+        }
+
+        // 3b. Résoudre le semestre depuis la BDD pour éviter l'entité détachée ✅
+        if (utilisateur.getSemestre() != null && utilisateur.getSemestre().getId() != null) {
+            com.pfa.exam_management.model.Semestre semestre = semestreRepository
+                    .findById(utilisateur.getSemestre().getId())
+                    .orElse(null);
+            utilisateur.setSemestre(semestre);
+        } else {
+            utilisateur.setSemestre(null);
+        }
+
+        if (utilisateur.getRole() == com.pfa.exam_management.model.Role.ETUDIANT) {
+            if (utilisateur.getFiliere() == null || utilisateur.getSemestre() == null) {
+                return ResponseEntity.badRequest().body("Un étudiant doit obligatoirement être affecté à une filière et un semestre.");
+            }
         }
 
         // 4. Hasher le mot de passe ✅

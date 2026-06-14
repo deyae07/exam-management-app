@@ -13,6 +13,7 @@ import lombok.AllArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Semestre {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Fichiers de test
+TestDB.java
+QueryDB.java
+QueryDB2.java
+QueryDB3.java
+QueryDB4.java
+
+# Dossier de tests temporaires
+scratch/
