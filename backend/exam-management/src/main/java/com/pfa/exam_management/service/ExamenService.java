@@ -49,8 +49,12 @@ public class ExamenService {
             if (optUser.isPresent()) {
                 Utilisateur utilisateur = optUser.get();
                 if (utilisateur.getRole() == Role.ETUDIANT) {
-                    if (utilisateur.getSemestre() != null) {
-                        return examenRepository.findBySemestreIdWithMatiere(utilisateur.getSemestre().getId());
+                    if (utilisateur.getFiliere() != null) {
+                        if (utilisateur.getSemestre() != null) {
+                            return examenRepository.findByFiliereIdAndSemestreIdWithMatiere(utilisateur.getFiliere().getId(), utilisateur.getSemestre().getId());
+                        } else {
+                            return examenRepository.findByFiliereId(utilisateur.getFiliere().getId());
+                        }
                     } else {
                         return Collections.emptyList();
                     }
@@ -126,14 +130,19 @@ public class ExamenService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé aux étudiants.");
         }
 
-        if (etudiant.getFiliere() == null || etudiant.getSemestre() == null) {
+        if (etudiant.getFiliere() == null) {
             return Collections.emptyList();
         }
 
-        List<Examen> examens = examenRepository.findByFiliereIdAndSemestreIdWithMatiere(
-                etudiant.getFiliere().getId(),
-                etudiant.getSemestre().getId()
-        );
+        List<Examen> examens;
+        if (etudiant.getSemestre() != null) {
+            examens = examenRepository.findByFiliereIdAndSemestreIdWithMatiere(
+                    etudiant.getFiliere().getId(),
+                    etudiant.getSemestre().getId()
+            );
+        } else {
+            examens = examenRepository.findByFiliereId(etudiant.getFiliere().getId());
+        }
 
         return examens.stream().map(examen -> toExamenEtudiantMap(examen, etudiant)).toList();
     }

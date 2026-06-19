@@ -82,6 +82,30 @@ public class ExamenController {
         return ResponseEntity.ok(debug);
     }
 
+    @GetMapping("/debug-all-students")
+    public ResponseEntity<List<Map<String, Object>>> debugAllStudents() {
+        List<com.pfa.exam_management.model.Utilisateur> students = utilisateurRepo.findByRole(com.pfa.exam_management.model.Role.ETUDIANT);
+        List<Map<String, Object>> results = new java.util.ArrayList<>();
+        for (com.pfa.exam_management.model.Utilisateur u : students) {
+            Map<String, Object> debug = new HashMap<>();
+            debug.put("email", u.getEmail());
+            debug.put("nom", u.getNom());
+            debug.put("prenom", u.getPrenom());
+            try {
+                debug.put("filiere_id", u.getFiliere() != null ? u.getFiliere().getId() : null);
+                debug.put("semestre_id", u.getSemestre() != null ? u.getSemestre().getId() : null);
+                List<Map<String, Object>> examens = examenService.getMesExamensEtudiant(u.getEmail());
+                debug.put("status", "success");
+            } catch (Exception e) {
+                debug.put("status", "error");
+                debug.put("error_class", e.getClass().getName());
+                debug.put("error_message", e.getMessage());
+            }
+            results.add(debug);
+        }
+        return ResponseEntity.ok(results);
+    }
+
     @GetMapping
     public ResponseEntity<List<Examen>> getAllExamens() {
         return ResponseEntity.ok(examenService.getAllExamens());
@@ -148,6 +172,11 @@ public class ExamenController {
     @PreAuthorize("hasRole('ETUDIANT')")
     public ResponseEntity<List<Map<String, Object>>> getMesExamensEtudiant(Authentication authentication) {
         return ResponseEntity.ok(examenService.getMesExamensEtudiant(authentication.getName()));
+    }
+
+    @GetMapping("/test/mes-examens/{email}")
+    public ResponseEntity<List<Map<String, Object>>> getMesExamensEtudiantTest(@PathVariable String email) {
+        return ResponseEntity.ok(examenService.getMesExamensEtudiant(email));
     }
 }
 

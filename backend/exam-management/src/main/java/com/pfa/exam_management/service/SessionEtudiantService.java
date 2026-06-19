@@ -32,7 +32,7 @@ public class SessionEtudiantService {
 
     public SessionExamen verifierSessionEnCours(Long utilisateurId, Long examenId) {
         Optional<SessionExamen> sessionOpt = sessionExamenRepository
-                .findByUtilisateurIdAndExamenId(utilisateurId, examenId);
+                .findFirstByUtilisateurIdAndExamenIdOrderByIdDesc(utilisateurId, examenId);
 
         if (sessionOpt.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -61,7 +61,7 @@ public class SessionEtudiantService {
         }
 
         Optional<SessionExamen> sessionOpt = sessionExamenRepository
-                .findByUtilisateurIdAndExamenId(etudiant.getId(), examen.getId());
+                .findFirstByUtilisateurIdAndExamenIdOrderByIdDesc(etudiant.getId(), examen.getId());
 
         if (sessionOpt.isPresent() && sessionOpt.get().getStatut() == StatutSession.TERMINE) {
             return "TERMINE";

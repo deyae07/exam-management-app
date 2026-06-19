@@ -24,5 +24,5 @@ public interface SessionExamenRepository extends JpaRepository<SessionExamen, Lo
     // Toutes les sessions d'un examen
     List<SessionExamen> findByExamenId(Long examenId);
 
-    Optional<SessionExamen> findByUtilisateurIdAndExamenId(Long utilisateurId, Long examenId);
+    Optional<SessionExamen> findFirstByUtilisateurIdAndExamenIdOrderByIdDesc(Long utilisateurId, Long examenId);
 }
