@@ -41,6 +41,7 @@ const DashboardEnseignant = () => {
   const [showNoterModal, setShowNoterModal] = useState(false);
   const [selectedCopie, setSelectedCopie] = useState(null);
   const [notationForm, setNotationForm] = useState({ note: 0, commentaire: '' });
+  const [copieDetails, setCopieDetails] = useState(null);
 
   // ─── Toast helper ───────────────────────────────────────────────────────────
   const showToast = useCallback((message, type = 'success') => {
@@ -111,6 +112,19 @@ const DashboardEnseignant = () => {
     setActiveTab(tab);
     if (tab === 'questions') loadQuestions(examen);
     if (tab === 'copies') loadCopies(examen);
+  };
+
+  const viewCopieDetails = async (copieId) => {
+    try {
+      setLoading(true);
+      const res = await api.get(`/copies/${copieId}/details`);
+      setCopieDetails(res.data);
+      setActiveTab('copieDetails');
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Erreur lors du chargement des détails.', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ─── Statut badge ────────────────────────────────────────────────────────────
@@ -466,14 +480,23 @@ const DashboardEnseignant = () => {
                       {c.dateSoumission ? new Date(c.dateSoumission).toLocaleString('fr-FR') : '—'}
                     </td>
                     <td>
-                      <button
-                        className={styles.primaryBtn}
-                        style={{ fontSize: '0.8125rem', padding: '0.375rem 0.875rem' }}
-                        onClick={() => openNoterModal(c)}
-                        id={`btn-noter-${c.id}`}
-                      >
-                        ✏️ Noter
-                      </button>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button
+                          className={styles.ghostBtn}
+                          style={{ fontSize: '0.8125rem', padding: '0.375rem 0.875rem' }}
+                          onClick={() => viewCopieDetails(c.id)}
+                        >
+                          👁️ Détails
+                        </button>
+                        <button
+                          className={styles.primaryBtn}
+                          style={{ fontSize: '0.8125rem', padding: '0.375rem 0.875rem' }}
+                          onClick={() => openNoterModal(c)}
+                          id={`btn-noter-${c.id}`}
+                        >
+                          ✏️ Noter
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -484,6 +507,93 @@ const DashboardEnseignant = () => {
       </div>
     </div>
   );
+
+  // ─── COPIE DETAILS ──────────────────────────────────────────────────────────
+  const renderCopieDetails = () => {
+    if (!copieDetails) return null;
+    return (
+      <div className={styles.content}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <button className={styles.backBtn} onClick={() => setActiveTab('copies')}>
+            ← Retour aux copies
+          </button>
+          <div>
+            <div className={styles.pageTitle}>Détail de la copie — {copieDetails.etudiantPrenom} {copieDetails.etudiantNom}</div>
+            <div className={styles.pageSubtitle}>
+              {copieDetails.examenTitre} · Soumise le {copieDetails.dateSoumission ? new Date(copieDetails.dateSoumission).toLocaleString('fr-FR') : '—'}
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.detailsHeader}>
+          <div className={styles.detailsInfo}>
+            <span>Étudiant : <strong>{copieDetails.etudiantPrenom} {copieDetails.etudiantNom}</strong> ({copieDetails.etudiantEmail})</span>
+            <span>Statut : {copieDetails.corrigee ? 'Corrigée' : 'En attente de correction'}</span>
+          </div>
+          {copieDetails.corrigee && (
+            <div className={styles.detailsScore}>
+              Note : {copieDetails.note} / 20
+            </div>
+          )}
+        </div>
+
+        {copieDetails.questions?.map((q, idx) => (
+          <div key={q.id} className={styles.questionCard}>
+            <div className={styles.questionHeader}>
+              <div className={styles.questionTitle}>
+                {idx + 1}. {q.contenu}
+              </div>
+              <div className={styles.questionMeta}>
+                {q.type === 'QCM' && (
+                  <span className={`${styles.badge} ${q.correct ? styles.badgeOui : styles.badgeNon}`}>
+                    {q.correct ? 'Correct' : 'Incorrect'} ({q.scoreObtenu} / {q.noteQuestion} pts)
+                  </span>
+                )}
+                {q.type !== 'QCM' && (
+                  <span className={`${styles.badge} ${styles.badgePlanifie}`}>
+                    Question ouverte ({q.noteQuestion} pts max)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {q.type === 'QCM' ? (
+              <div className={styles.optionList}>
+                {q.options?.map((opt) => {
+                  const isSelected = opt.id === q.reponseChoisieId;
+                  const isCorrect = opt.correcte;
+                  
+                  let optionClass = styles.optionItem;
+                  if (isCorrect) optionClass += ` ${styles.optionCorrect}`;
+                  if (isSelected && !isCorrect) optionClass += ` ${styles.optionWrongSelected}`;
+                  if (isSelected) optionClass += ` ${styles.optionSelected}`;
+
+                  return (
+                    <div key={opt.id} className={optionClass}>
+                      <span style={{ fontSize: '1.2rem', width: '24px', textAlign: 'center' }}>
+                        {isSelected ? '🔘' : '⚪'}
+                      </span>
+                      <span style={{ flex: 1 }}>{opt.contenu}</span>
+                      {isCorrect && <span style={{ fontWeight: 600, color: 'inherit' }}>✓ Bonne réponse</span>}
+                      {isSelected && !isCorrect && <span style={{ fontWeight: 600, color: 'inherit' }}>✗ Choix de l'étudiant</span>}
+                      {isSelected && isCorrect && <span style={{ fontWeight: 600, color: 'inherit', marginLeft: '0.5rem' }}>(Choix de l'étudiant)</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div>
+                <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Réponse de l'étudiant :</div>
+                <div className={styles.textAnswer}>
+                  {q.texteLibre ? q.texteLibre : <span style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>Aucune réponse fournie.</span>}
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   // ─── MODAL — Ajouter / Modifier question ─────────────────────────────────────
   const renderQuestionModal = () => (
@@ -755,6 +865,7 @@ const DashboardEnseignant = () => {
             {activeTab === 'examens' && '📚 Mes Examens'}
             {activeTab === 'questions' && `📋 Questions — ${selectedExamen?.titre || ''}`}
             {activeTab === 'copies' && `📄 Copies — ${selectedExamen?.titre || ''}`}
+            {activeTab === 'copieDetails' && `👁️ Détail de la copie — ${copieDetails?.etudiantNom || ''}`}
           </div>
           <div className={styles.topbarRight}>
             <div className={styles.topbarAvatar}>{user?.prenom?.charAt(0) || 'E'}</div>
@@ -764,6 +875,7 @@ const DashboardEnseignant = () => {
         {activeTab === 'examens' && renderExamens()}
         {activeTab === 'questions' && selectedExamen && renderQuestions()}
         {activeTab === 'copies' && selectedExamen && renderCopies()}
+        {activeTab === 'copieDetails' && copieDetails && renderCopieDetails()}
       </main>
 
       {/* Modals */}

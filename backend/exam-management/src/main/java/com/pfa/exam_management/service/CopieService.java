@@ -57,6 +57,80 @@ public class CopieService {
                 .toList();
     }
 
+    public Map<String, Object> getCopieDetails(Long copieId, String email) {
+        Utilisateur enseignant = utilisateurRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur non trouvé"));
+
+        Copie copie = copieRepository.findById(copieId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Copie non trouvée"));
+
+        verifierPropriete(copie.getExamen(), enseignant.getId());
+
+        Map<String, Object> details = new HashMap<>();
+        // Student Info
+        details.put("etudiantNom", copie.getUtilisateur().getNom());
+        details.put("etudiantPrenom", copie.getUtilisateur().getPrenom());
+        details.put("etudiantEmail", copie.getUtilisateur().getEmail());
+
+        // Examen Info
+        details.put("examenTitre", copie.getExamen().getTitre());
+        details.put("dateSoumission", copie.getDateSoumission() != null ? copie.getDateSoumission().toString() : "");
+        details.put("note", copie.getNote());
+        details.put("corrigee", copie.isCorrigee());
+        details.put("commentaire", copie.getCommentaire() != null ? copie.getCommentaire() : "");
+
+        // Questions and Answers
+        List<Question> questions = questionRepository.findByExamenIdOrderByOrdre(copie.getExamen().getId());
+        List<Map<String, Object>> reponsesList = new java.util.ArrayList<>();
+
+        for (Question q : questions) {
+            Map<String, Object> qMap = new HashMap<>();
+            qMap.put("id", q.getId());
+            qMap.put("contenu", q.getContenu());
+            qMap.put("type", q.getType().name());
+            qMap.put("noteQuestion", q.getNote());
+            
+            if (q.getType() == TypeQuestion.QCM) {
+                List<Map<String, Object>> options = q.getReponses().stream().map(r -> {
+                    Map<String, Object> opt = new HashMap<>();
+                    opt.put("id", r.getId());
+                    opt.put("contenu", r.getContenu());
+                    opt.put("correcte", r.isCorrecte());
+                    return opt;
+                }).toList();
+                qMap.put("options", options);
+            }
+
+            // Find student's answer
+            ReponseEtudiant re = copie.getReponsesEtudiant().stream()
+                    .filter(r -> r.getQuestion().getId().equals(q.getId()))
+                    .findFirst().orElse(null);
+
+            if (re != null) {
+                if (q.getType() == TypeQuestion.QCM) {
+                    qMap.put("reponseChoisieId", re.getReponseChoisie() != null ? re.getReponseChoisie().getId() : null);
+                    boolean correct = re.getReponseChoisie() != null && re.getReponseChoisie().isCorrecte();
+                    qMap.put("correct", correct);
+                    qMap.put("scoreObtenu", correct ? q.getNote() : 0f);
+                } else {
+                    qMap.put("texteLibre", re.getTexteLibre() != null ? re.getTexteLibre() : "");
+                    qMap.put("correct", null);
+                    qMap.put("scoreObtenu", null);
+                }
+            } else {
+                qMap.put("reponseChoisieId", null);
+                qMap.put("texteLibre", "");
+                qMap.put("correct", false);
+                qMap.put("scoreObtenu", 0f);
+            }
+            
+            reponsesList.add(qMap);
+        }
+        
+        details.put("questions", reponsesList);
+        return details;
+    }
+
     @Transactional
     public Map<String, Object> noterCopie(Long copieId, float note, String commentaire, String email) {
         Utilisateur enseignant = utilisateurRepository.findByEmail(email)

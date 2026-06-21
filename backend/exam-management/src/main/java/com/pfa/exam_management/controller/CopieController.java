@@ -48,6 +48,18 @@ public class CopieController {
     }
 
     /**
+     * GET /api/copies/{copieId}/details
+     * Rôle : ENSEIGNANT — retourne les détails d'une copie avec les réponses
+     */
+    @GetMapping("/{copieId}/details")
+    @PreAuthorize("hasRole('ENSEIGNANT')")
+    public ResponseEntity<Map<String, Object>> getCopieDetails(
+            @PathVariable Long copieId,
+            Authentication authentication) {
+        return ResponseEntity.ok(copieService.getCopieDetails(copieId, authentication.getName()));
+    }
+
+    /**
      * POST /api/copies/soumettre
      * Rôle : ETUDIANT — soumission unique avec auto-correction QCM
      */
