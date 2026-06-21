@@ -2,6 +2,7 @@ package com.pfa.exam_management.service;
 
 import com.pfa.exam_management.exception.ConflitExamenException;
 import com.pfa.exam_management.model.Examen;
+import com.pfa.exam_management.model.StatutExamen;
 import com.pfa.exam_management.repository.ExamenRepository;
 import com.pfa.exam_management.repository.CopieRepository;
 import com.pfa.exam_management.repository.UtilisateurRepository;
@@ -71,7 +72,12 @@ public class ExamenService {
 
     public Examen createExamen(Examen examen) {
         verifierConflits(examen);
-        return examenRepository.save(examen);
+        Examen saved = examenRepository.save(examen);
+        
+        if (saved.getStatut() == StatutExamen.PLANIFIE || saved.getStatut() == StatutExamen.PUBLIE) {
+            notificationService.envoyerConvocationGroupee(saved);
+        }
+        return saved;
     }
 
     // existing = ce qui est en base, updated = ce qui vient de React
@@ -79,6 +85,8 @@ public class ExamenService {
         Examen existing = examenRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Examen non trouvé"));
 
+        StatutExamen oldStatut = existing.getStatut();
+        
         existing.setTitre(updated.getTitre());
         existing.setDateExamen(updated.getDateExamen());
         existing.setHeureDebut(updated.getHeureDebut());
@@ -90,7 +98,14 @@ public class ExamenService {
 
         verifierConflits(existing); // on sauvegarde existing, pas updated
 
-        return examenRepository.save(existing); // on sauvegarde existing, pas updated
+        Examen saved = examenRepository.save(existing); // on sauvegarde existing, pas updated
+        
+        if (oldStatut == StatutExamen.BROUILLON && 
+           (saved.getStatut() == StatutExamen.PLANIFIE || saved.getStatut() == StatutExamen.PUBLIE)) {
+            notificationService.envoyerConvocationGroupee(saved);
+        }
+        
+        return saved;
     }
 
     public void deleteExamen(Long id) {

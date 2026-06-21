@@ -134,8 +134,13 @@ public class PlanningService {
 
         // Envoi des convocations - UNIQUEMENT aux étudiants ACTIFS
         for (Examen examen : examensAplacer) {
-            List<Utilisateur> etudiants = utilisateurRepository
-                    .findByFiliere(examen.getFiliere());
+            List<Utilisateur> etudiants;
+            if (examen.getSemestre() != null) {
+                etudiants = utilisateurRepository.findByFiliereAndSemestre(examen.getFiliere(), examen.getSemestre());
+            } else {
+                etudiants = utilisateurRepository.findByFiliere(examen.getFiliere());
+            }
+            
             for (Utilisateur etudiant : etudiants) {
                 // La condition complète avec isActive()
                 if (etudiant.getRole() == Role.ETUDIANT && etudiant.isActive()) {

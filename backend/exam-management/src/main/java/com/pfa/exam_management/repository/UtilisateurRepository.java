@@ -14,6 +14,9 @@ import java.util.Optional;
 public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {
     Optional<Utilisateur> findByEmail(String email);
     List<Utilisateur> findByFiliere(Filiere filiere);
+    List<Utilisateur> findByFiliereId(Long filiereId);
+    List<Utilisateur> findByFiliereAndSemestre(Filiere filiere, Semestre semestre);
+    List<Utilisateur> findByFiliereIdAndSemestreId(Long filiereId, Long semestreId);
     List<Utilisateur> findByFiliereAndRoleAndActiveTrue(Filiere filiere, Role role);
     List<Utilisateur> findBySemestre(Semestre semestre);
     List<Utilisateur> findByRole(Role role);

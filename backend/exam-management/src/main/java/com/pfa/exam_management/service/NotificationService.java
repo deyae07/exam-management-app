@@ -14,6 +14,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -23,40 +24,43 @@ public class NotificationService {
     @Autowired
     private JavaMailSender mailSender;
 
+    private void creerNotificationInterne(Utilisateur etudiant, String type, String message) {
+        Notification notif = new Notification();
+        notif.setUtilisateur(etudiant);
+        notif.setType(type);
+        notif.setMessage(message);
+        notif.setDateEnvoi(LocalDateTime.now());
+        notif.setStatut("NON_LU");
+        notificationRepository.save(notif);
+    }
+
     public void envoyerConvocation(Utilisateur etudiant, Examen examen) {
+        String msg = "Vous êtes convoqué à l'examen " + examen.getTitre() +
+                     " le " + examen.getDateExamen() + " à " + examen.getHeureDebut() + ".";
+        creerNotificationInterne(etudiant, "Convocation examen", msg);
+    }
 
-        // 1. Crée l'objet email
-        SimpleMailMessage message = new SimpleMailMessage();
+    public void envoyerConvocationGroupee(Examen examen) {
+        List<Utilisateur> etudiants;
+        if (examen.getSemestre() != null && examen.getSemestre().getId() != null) {
+            etudiants = utilisateurRepository.findByFiliereIdAndSemestreId(examen.getFiliere().getId(), examen.getSemestre().getId());
+        } else if (examen.getFiliere() != null && examen.getFiliere().getId() != null) {
+            etudiants = utilisateurRepository.findByFiliereId(examen.getFiliere().getId());
+        } else {
+            return;
+        }
 
-        // 2. Remplis les champs
-        message.setTo(etudiant.getEmail());
-        message.setSubject("Convocation - " + examen.getTitre());
-        message.setText(
-                "Bonjour " + etudiant.getNom() + ",\n\n" +
-                        "Vous êtes convoqué à l'examen : " + examen.getTitre() + "\n" +
-                        "Date : " + examen.getDateExamen() + "\n" +
-                        "Heure : " + examen.getHeureDebut() + "\n" +
-                        "Durée : " + examen.getDuree() + " minutes\n\n" +
-                        "Cordialement"
-        );
-
-        // 3. Envoie
-        mailSender.send(message);
+        for (Utilisateur etudiant : etudiants) {
+            if (etudiant.getRole() == Role.ETUDIANT && etudiant.isActive()) {
+                envoyerConvocation(etudiant, examen);
+            }
+        }
     }
 
     public void envoyerRappel(Utilisateur etudiant, Examen examen) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(etudiant.getEmail());
-        message.setSubject("Rappel J-1 - " + examen.getTitre());
-        message.setText(
-                "Bonjour " + etudiant.getNom() + ",\n\n" +
-                        "Rappel : votre examen a lieu demain.\n" +
-                        "Examen : " + examen.getTitre() + "\n" +
-                        "Date : " + examen.getDateExamen() + "\n" +
-                        "Heure : " + examen.getHeureDebut() + "\n\n" +
-                        "Cordialement"
-        );
-        mailSender.send(message);
+        String msg = "Rappel : votre examen " + examen.getTitre() +
+                     " a lieu demain le " + examen.getDateExamen() + " à " + examen.getHeureDebut() + ".";
+        creerNotificationInterne(etudiant, "Rappel examen", msg);
     }
 
     public void envoyerAlertConflit(String emailAdmin, String messageConflit) {
@@ -72,17 +76,8 @@ public class NotificationService {
     }
 
     public void envoyerResultat(Utilisateur etudiant, Examen examen, float note) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(etudiant.getEmail());
-        message.setSubject("Résultat - " + examen.getTitre());
-        message.setText(
-                "Bonjour " + etudiant.getPrenom() + " " + etudiant.getNom() + ",\n\n" +
-                        "Votre copie pour l'examen \"" + examen.getTitre() + "\" a été corrigée.\n" +
-                        "Note obtenue : " + note + "/20\n\n" +
-                        "Connectez-vous à votre espace étudiant pour consulter le détail.\n\n" +
-                        "Cordialement"
-        );
-        mailSender.send(message);
+        String msg = "Votre copie pour l'examen \"" + examen.getTitre() + "\" a été corrigée. Note obtenue : " + note + "/20.";
+        creerNotificationInterne(etudiant, "Résultat examen", msg);
     }
 
     @Autowired
@@ -96,11 +91,15 @@ public class NotificationService {
         List<Examen> examensDemain = examenRepository.findByDateExamen(demain);
 
         for (Examen examen : examensDemain) {
-            List<Utilisateur> etudiants = utilisateurRepository
-                    .findByFiliere(examen.getFiliere());
+            List<Utilisateur> etudiants;
+            if (examen.getSemestre() != null) {
+                etudiants = utilisateurRepository.findByFiliereAndSemestre(examen.getFiliere(), examen.getSemestre());
+            } else {
+                etudiants = utilisateurRepository.findByFiliere(examen.getFiliere());
+            }
 
             for (Utilisateur etudiant : etudiants) {
-                if (etudiant.getRole() == Role.ETUDIANT) {
+                if (etudiant.getRole() == Role.ETUDIANT && etudiant.isActive()) {
                     envoyerRappel(etudiant, examen);
                 }
             }

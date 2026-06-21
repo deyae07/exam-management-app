@@ -27,6 +27,7 @@ public class Notification {
     private String statut;
     @ManyToOne
     @JoinColumn(name = "utilisateur_id")
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private Utilisateur utilisateur;
 
 }

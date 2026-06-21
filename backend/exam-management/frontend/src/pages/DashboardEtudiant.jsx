@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 import styles from './DashboardEtudiant.module.css';
+import NotificationBell from '../components/NotificationBell';
 
 const STATUS_LABELS = {
   EN_ATTENTE: { label: 'En attente', className: styles.badgeAttente },
@@ -454,9 +455,12 @@ const DashboardEtudiant = () => {
       </aside>
 
       <main className={styles.main}>
-        <div className={styles.pageHeader}>
-          <h1 className={styles.pageTitle}>Espace Étudiant</h1>
-          <p className={styles.pageSubtitle}>Bienvenue, {user?.prenom} {user?.nom}</p>
+        <div className={styles.pageHeader} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h1 className={styles.pageTitle}>Espace Étudiant</h1>
+            <p className={styles.pageSubtitle}>Bienvenue, {user?.prenom} {user?.nom}</p>
+          </div>
+          <NotificationBell />
         </div>
 
         {passageMode ? renderPassage() : (

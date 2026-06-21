@@ -26,6 +26,14 @@ public class ExamenController {
     @Autowired
     private com.pfa.exam_management.service.NotificationService notifService;
 
+    @Autowired
+    private com.pfa.exam_management.repository.NotificationRepository notificationRepository;
+
+    @GetMapping("/debug-notifications")
+    public ResponseEntity<List<com.pfa.exam_management.model.Notification>> debugNotifications() {
+        return ResponseEntity.ok(notificationRepository.findAll());
+    }
+
     @GetMapping("/debug-mail")
     public ResponseEntity<Map<String, Object>> debugMail() {
         Map<String, Object> debug = new HashMap<>();
