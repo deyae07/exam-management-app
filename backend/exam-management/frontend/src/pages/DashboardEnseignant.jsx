@@ -19,6 +19,7 @@ const DashboardEnseignant = () => {
   const [activeTab, setActiveTab] = useState('examens');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState(null); // { message, type: 'success'|'error' }
+  const [dashboardStats, setDashboardStats] = useState({ etudiantsSuivis: 0 });
 
   // ─── Examens ────────────────────────────────────────────────────────────────
   const [examens, setExamens] = useState([]);
@@ -56,6 +57,13 @@ const DashboardEnseignant = () => {
       const res = await api.get('/examens/mes-examens');
       const list = Array.isArray(res.data) ? res.data : [];
       setExamens(list);
+
+      try {
+        const statsRes = await api.get('/enseignant/dashboard-stats');
+        setDashboardStats(statsRes.data);
+      } catch (e) {
+        console.error("Erreur stats", e);
+      }
 
       // Fetch question counts in parallel
       const counts = {};
@@ -249,6 +257,13 @@ const DashboardEnseignant = () => {
 
       {/* Stats */}
       <div className={styles.statsGrid}>
+        <div className={styles.statCard}>
+          <div className={`${styles.statIcon} ${styles.blue}`}>👨‍🎓</div>
+          <div className={styles.statInfo}>
+            <div className={styles.statValue}>{dashboardStats?.etudiantsSuivis || 0}</div>
+            <div className={styles.statLabel}>Étudiants suivis</div>
+          </div>
+        </div>
         <div className={styles.statCard}>
           <div className={`${styles.statIcon} ${styles.indigo}`}>📝</div>
           <div className={styles.statInfo}>

@@ -20,5 +20,9 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     List<Utilisateur> findByFiliereAndRoleAndActiveTrue(Filiere filiere, Role role);
     List<Utilisateur> findBySemestre(Semestre semestre);
     List<Utilisateur> findByRole(Role role);
+
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(DISTINCT u) FROM Utilisateur u WHERE u.role = 'ETUDIANT' AND EXISTS (SELECT 1 FROM Examen e WHERE e.enseignant.id = :enseignantId AND e.filiere = u.filiere AND e.semestre = u.semestre)")
+    long countStudentsByEnseignantExams(@org.springframework.data.repository.query.Param("enseignantId") Long enseignantId);
 }
+
 

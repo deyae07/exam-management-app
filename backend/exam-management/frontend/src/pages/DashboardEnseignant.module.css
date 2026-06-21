@@ -209,7 +209,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-size: 16px; 
 /* ─── STATS GRID ─────────────────────────────────────────────── */
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 1.25rem;
 }
 
@@ -241,6 +241,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-size: 16px; 
 .statIcon.indigo  { background: rgba(99,102,241,0.12); }
 .statIcon.green   { background: rgba(16,185,129,0.12); }
 .statIcon.orange  { background: rgba(245,158,11,0.12); }
+.statIcon.blue    { background: rgba(59,130,246,0.12); }
 
 .statInfo { display: flex; flex-direction: column; }
 .statValue { font-size: 1.75rem; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
