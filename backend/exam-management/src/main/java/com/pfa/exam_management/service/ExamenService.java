@@ -6,8 +6,14 @@ import com.pfa.exam_management.model.StatutExamen;
 import com.pfa.exam_management.repository.ExamenRepository;
 import com.pfa.exam_management.repository.CopieRepository;
 import com.pfa.exam_management.repository.UtilisateurRepository;
+import com.pfa.exam_management.repository.QuestionRepository;
+import com.pfa.exam_management.repository.SessionExamenRepository;
 import com.pfa.exam_management.model.Role;
 import com.pfa.exam_management.model.Utilisateur;
+import com.pfa.exam_management.model.Question;
+import com.pfa.exam_management.model.SessionExamen;
+import com.pfa.exam_management.model.Copie;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -32,6 +38,12 @@ public class ExamenService {
     private NotificationService notificationService;
     @Autowired
     private UtilisateurRepository utilisateurRepository;
+
+    @Autowired
+    private QuestionRepository questionRepository;
+
+    @Autowired
+    private SessionExamenRepository sessionExamenRepository;
 
     @Autowired
     private SessionEtudiantService sessionEtudiantService;
@@ -108,7 +120,26 @@ public class ExamenService {
         return saved;
     }
 
+    @Transactional
     public void deleteExamen(Long id) {
+        // Supprimer d'abord les copies (cascades vers reponsesEtudiants)
+        List<Copie> copies = copieRepository.findByExamenId(id);
+        if (!copies.isEmpty()) {
+            copieRepository.deleteAll(copies);
+        }
+
+        // Supprimer les questions (cascades vers reponses)
+        List<Question> questions = questionRepository.findByExamenIdOrderByOrdre(id);
+        if (!questions.isEmpty()) {
+            questionRepository.deleteAll(questions);
+        }
+
+        // Supprimer les sessions examens
+        List<SessionExamen> sessions = sessionExamenRepository.findByExamenId(id);
+        if (!sessions.isEmpty()) {
+            sessionExamenRepository.deleteAll(sessions);
+        }
+
         examenRepository.deleteById(id);
     }
 

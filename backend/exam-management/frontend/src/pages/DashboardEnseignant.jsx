@@ -281,8 +281,8 @@ const DashboardEnseignant = () => {
         <div className={styles.statCard}>
           <div className={`${styles.statIcon} ${styles.orange}`}>🎓</div>
           <div className={styles.statInfo}>
-            <div className={styles.statValue}>{examens.filter(e => e.statut === 'TERMINE').length}</div>
-            <div className={styles.statLabel}>Examens terminés</div>
+            <div className={styles.statValue}>{examens.length}</div>
+            <div className={styles.statLabel}>Examens assignés</div>
           </div>
         </div>
       </div>

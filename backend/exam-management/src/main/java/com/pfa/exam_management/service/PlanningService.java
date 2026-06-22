@@ -79,45 +79,38 @@ public class PlanningService {
         }
 
         // 4. Algorithme de placement
-        // Map : date → liste des filières déjà planifiées ce jour
-        Map<LocalDate, List<Long>> filiereParJour = new HashMap<>();
-        // Map : date → nombre d'examens ce jour
-        Map<LocalDate, Integer> examensParJour = new HashMap<>();
-        // Map : filiereId → dernière date d'examen planifiée
-        Map<Long, LocalDate> dernierExamenParFiliere = new HashMap<>();
+        // Map : date -> liste des cohortes (filiere-semestre) déjà planifiées ce jour
+        Map<LocalDate, List<String>> cohorteParJour = new HashMap<>();
+        // Map : cohorteKey -> dernière date d'examen planifiée
+        Map<String, LocalDate> dernierExamenParCohorte = new HashMap<>();
 
         Planning savedPlanning = planningRepository.save(planning);
 
         for (Examen examen : examensAplacer) {
-            Long filiereId = examen.getFiliere().getId();
+            String cohorteKey = examen.getFiliere().getId() + "-" + examen.getSemestre().getId();
             boolean place = false;
 
             for (LocalDate date : joursDisponibles) {
 
-                int nbExamens = examensParJour.getOrDefault(date, 0);
-                List<Long> filieresDuJour = filiereParJour
+                List<String> cohortesDuJour = cohorteParJour
                         .getOrDefault(date, new ArrayList<>());
-                LocalDate dernierExamen = dernierExamenParFiliere.get(filiereId);
+                LocalDate dernierExamen = dernierExamenParCohorte.get(cohorteKey);
 
-                // Contrainte 1 — max 2 examens par jour
-                if (nbExamens >= 2) continue;
+                // Contrainte : pas 2 examens du même semestre de la même filière le même jour
+                if (cohortesDuJour.contains(cohorteKey)) continue;
 
-                // Contrainte 2 — pas 2 examens de la même filière le même jour
-                if (filieresDuJour.contains(filiereId)) continue;
-
-                // Contrainte 3 — délai minimum 2 jours entre 2 examens de la même filière
+                // Contrainte : Minimum 1 jour de repos entre deux examens du même semestre
                 if (dernierExamen != null &&
                         date.isBefore(dernierExamen.plusDays(2))) continue;
 
-                // SI  Toutes les contraintes respectées — on place l'examen
+                // SI  Toutes les contraintes respectées -> on place l'examen
                 examen.setDateExamen(date);
                 examen.setPlanning(savedPlanning);
 
                 // Met à jour les maps
-                examensParJour.put(date, nbExamens + 1);
-                filieresDuJour.add(filiereId);
-                filiereParJour.put(date, filieresDuJour);
-                dernierExamenParFiliere.put(filiereId, date);
+                cohortesDuJour.add(cohorteKey);
+                cohorteParJour.put(date, cohortesDuJour);
+                dernierExamenParCohorte.put(cohorteKey, date);
 
                 examenRepository.save(examen);
                 place = true;

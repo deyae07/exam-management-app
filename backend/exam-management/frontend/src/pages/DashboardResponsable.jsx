@@ -550,7 +550,7 @@ const DashboardResponsable = () => {
                       Génération...
                     </>
                   ) : (
-                    '🚀 Lancer l\'Algorithme'
+                    ' Lancer l\'Algorithme'
                   )}
                 </button>
               </div>
@@ -616,7 +616,7 @@ const DashboardResponsable = () => {
                         className={styles.primaryBtn} 
                         style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', backgroundColor: 'var(--accent-green)' }}
                       >
-                        ✅ Valider & Publier
+                         Valider & Publier
                       </button>
                     )}
                     <button 
@@ -624,7 +624,7 @@ const DashboardResponsable = () => {
                       className={styles.secondaryBtn} 
                       style={{ padding: '0.5rem', fontSize: '0.85rem' }}
                     >
-                      🗑️ Supprimer
+                       Supprimer
                     </button>
                   </div>
                 </div>
