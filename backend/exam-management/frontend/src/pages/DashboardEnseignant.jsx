@@ -278,13 +278,7 @@ const DashboardEnseignant = () => {
             <div className={styles.statLabel}>Questions créées</div>
           </div>
         </div>
-        <div className={styles.statCard}>
-          <div className={`${styles.statIcon} ${styles.orange}`}>🎓</div>
-          <div className={styles.statInfo}>
-            <div className={styles.statValue}>{examens.length}</div>
-            <div className={styles.statLabel}>Examens assignés</div>
-          </div>
-        </div>
+
       </div>
 
       {/* Exam cards */}

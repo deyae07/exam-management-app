@@ -11,7 +11,7 @@ export const AuthProvider = ({ children }) => {
 
   const [token, setToken] = useState(() => localStorage.getItem('token') || null);
 
-  const login = async (email, motDePasse) => {
+    const login = async (email, motDePasse) => {
     // Send motdepasse to match the backend's LoginRequest DTO
     const response = await api.post('/auth/login', { email, motDePasse: motDePasse });
     const data = response.data;
@@ -24,7 +24,9 @@ export const AuthProvider = ({ children }) => {
       nom: data.nom,
       prenom: data.prenom,
       email: data.email,
-      role: data.role
+      role: data.role,
+      filiere: data.filiere || null,
+      semestre: data.semestre || null,
     };
 
     localStorage.setItem('token', responseToken);

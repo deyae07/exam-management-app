@@ -31,6 +31,9 @@ const DashboardEtudiant = () => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const [profilData, setProfilData] = useState(null);
+  const [profilLoading, setProfilLoading] = useState(false);
+
   const timerRef = useRef(null);
   const sessionRef = useRef(null);
 
@@ -379,6 +382,143 @@ const DashboardEtudiant = () => {
     );
   };
 
+
+  const loadProfil = useCallback(async () => {
+    setProfilLoading(true);
+    try {
+      const res = await api.get(`/utilisateurs/${user?.id}`);
+      setProfilData(res.data);
+    } catch {
+      // fallback to user from context
+      setProfilData(user);
+    } finally {
+      setProfilLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (activeTab === 'profil') loadProfil();
+  }, [activeTab, loadProfil]);
+
+  const renderProfil = () => {
+    const p = profilData || user;
+    const initials = `${p?.prenom?.[0] || ''}${p?.nom?.[0] || ''}`.toUpperCase();
+    const roleLabel = {
+      ETUDIANT: 'Étudiant',
+      ENSEIGNANT: 'Enseignant',
+      ADMIN: 'Administrateur',
+      RESPONSABLE: 'Responsable',
+    }[p?.role] || p?.role;
+
+    const roleColor = {
+      ETUDIANT: '#6366F1',
+      ENSEIGNANT: '#10B981',
+      ADMIN: '#F59E0B',
+      RESPONSABLE: '#EC4899',
+    }[p?.role] || '#6366F1';
+
+    return (
+      <div className={styles.profilContainer}>
+        {profilLoading ? (
+          <div className={styles.loading}>Chargement du profil...</div>
+        ) : (
+          <>
+            {/* Hero Card */}
+            <div className={styles.profilHero}>
+              <div className={styles.profilHeroBg} />
+              <div className={styles.profilAvatarWrapper}>
+                <div className={styles.profilAvatar} style={{ background: `linear-gradient(135deg, ${roleColor}33, ${roleColor}55)`, borderColor: `${roleColor}44` }}>
+                  <span className={styles.profilAvatarText} style={{ color: roleColor }}>{initials}</span>
+                </div>
+                <div className={styles.profilAvatarRing} style={{ borderColor: `${roleColor}33` }} />
+              </div>
+              <div className={styles.profilHeroInfo}>
+                <h2 className={styles.profilName}>{p?.prenom} {p?.nom}</h2>
+                <span className={styles.profilRoleBadge} style={{ background: `${roleColor}22`, color: roleColor, borderColor: `${roleColor}44` }}>
+                  {roleLabel}
+                </span>
+                <p className={styles.profilEmail}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  {p?.email}
+                </p>
+              </div>
+            </div>
+
+            {/* Info Cards Grid */}
+            <div className={styles.profilCardsGrid}>
+              <div className={styles.profilInfoCard}>
+                <div className={styles.profilInfoCardHeader}>
+                  <div className={styles.profilInfoIcon} style={{ background: 'rgba(99,102,241,0.15)', color: '#6366F1' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </div>
+                  <span className={styles.profilInfoCardTitle}>Informations personnelles</span>
+                </div>
+                <div className={styles.profilInfoList}>
+                  <div className={styles.profilInfoRow}>
+                    <span className={styles.profilInfoRowLabel}>Prénom</span>
+                    <span className={styles.profilInfoRowValue}>{p?.prenom || '—'}</span>
+                  </div>
+                  <div className={styles.profilInfoRow}>
+                    <span className={styles.profilInfoRowLabel}>Nom</span>
+                    <span className={styles.profilInfoRowValue}>{p?.nom || '—'}</span>
+                  </div>
+                  <div className={styles.profilInfoRow}>
+                    <span className={styles.profilInfoRowLabel}>Email</span>
+                    <span className={styles.profilInfoRowValue}>{p?.email || '—'}</span>
+                  </div>
+                  <div className={styles.profilInfoRow}>
+                    <span className={styles.profilInfoRowLabel}>Rôle</span>
+                    <span className={styles.profilInfoRowValue}>
+                      <span style={{ color: roleColor, fontWeight: 600 }}>{roleLabel}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.profilInfoCard}>
+                <div className={styles.profilInfoCardHeader}>
+                  <div className={styles.profilInfoIcon} style={{ background: 'rgba(16,185,129,0.15)', color: '#10B981' }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                  </div>
+                  <span className={styles.profilInfoCardTitle}>Parcours académique</span>
+                </div>
+                <div className={styles.profilInfoList}>
+                  <div className={styles.profilInfoRow}>
+                    <span className={styles.profilInfoRowLabel}>Filière</span>
+                    <span className={styles.profilInfoRowValue}>
+                      {p?.filiere?.nom
+                        ? <span className={styles.profilTag} style={{ background: 'rgba(16,185,129,0.12)', color: '#10B981', borderColor: 'rgba(16,185,129,0.25)' }}>{p.filiere.nom}</span>
+                        : <span className={styles.profilMuted}>Non renseignée</span>}
+                    </span>
+                  </div>
+                  <div className={styles.profilInfoRow}>
+                    <span className={styles.profilInfoRowLabel}>Semestre</span>
+                    <span className={styles.profilInfoRowValue}>
+                      {p?.semestre?.nom
+                        ? <span className={styles.profilTag} style={{ background: 'rgba(245,158,11,0.12)', color: '#F59E0B', borderColor: 'rgba(245,158,11,0.25)' }}>{p.semestre.nom}</span>
+                        : <span className={styles.profilMuted}>Non renseigné</span>}
+                    </span>
+                  </div>
+                  <div className={styles.profilInfoRow}>
+                    <span className={styles.profilInfoRowLabel}>Statut</span>
+                    <span className={styles.profilInfoRowValue}>
+                      <span className={styles.profilStatusDot} style={{ background: p?.active !== false ? '#10B981' : '#EF4444' }} />
+                      {p?.active !== false ? 'Compte actif' : 'Compte désactivé'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Stats Row */}
+          </>
+        )}
+      </div>
+    );
+  };
+
+
+
   const renderResultats = () => (
     <div className={styles.card}>
       <h2 className={styles.cardTitle}>Mes résultats</h2>
@@ -412,7 +552,7 @@ const DashboardEtudiant = () => {
                   )}
                 </td>
                 <td>{r.corrigee ? (r.commentaire || '—') : '—'}</td>
-                <td>{r.dateSoumission}</td>
+                <td>{r.dateSoumission ? r.dateSoumission.split('T')[0] : '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -443,6 +583,13 @@ const DashboardEtudiant = () => {
           >
             Mes résultats
           </button>
+          <button
+            className={`${styles.navItem} ${activeTab === 'profil' ? styles.navItemActive : ''}`}
+            onClick={() => { setPassageMode(false); setActiveTab('profil'); }}
+          >
+
+            Mon profil
+          </button>
         </nav>
         <div className={styles.sidebarFooter}>
           <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
@@ -467,6 +614,7 @@ const DashboardEtudiant = () => {
           <>
             {activeTab === 'examens' && renderExamens()}
             {activeTab === 'resultats' && renderResultats()}
+            {activeTab === 'profil' && renderProfil()}
           </>
         )}
       </main>
