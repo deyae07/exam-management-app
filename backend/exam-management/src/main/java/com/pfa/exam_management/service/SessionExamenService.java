@@ -120,6 +120,10 @@ public class SessionExamenService {
         return sessionRepo.findByFlagSuspectTrue();
     }
 
+    public List<SessionExamen> getAllSessions() {
+        return sessionRepo.findAll();
+    }
+
     public List<SessionExamen> getSessionsParExamen(Long examenId) {
         return sessionRepo.findByExamenId(examenId);
     }

@@ -56,8 +56,18 @@ const DashboardAdmin = () => {
 
         setExamens(rawExamens);
 
-        const programmes = rawExamens.filter(e => new Date(e.dateExamen) >= now);
-        const termines = rawExamens.filter(e => new Date(e.dateExamen) < now);
+        const programmes = rawExamens.filter(e => {
+          if (e.statut === 'TERMINE') return false;
+          const examDateTime = new Date(`${e.dateExamen}T${e.heureDebut || '00:00'}`);
+          const durationMs = (e.duree || 0) * 60000;
+          return new Date(examDateTime.getTime() + durationMs) >= now;
+        });
+        const termines = rawExamens.filter(e => {
+          if (e.statut === 'TERMINE') return true;
+          const examDateTime = new Date(`${e.dateExamen}T${e.heureDebut || '00:00'}`);
+          const durationMs = (e.duree || 0) * 60000;
+          return new Date(examDateTime.getTime() + durationMs) < now;
+        });
 
         // Trier les examens à venir par date croissante
         const planning = programmes

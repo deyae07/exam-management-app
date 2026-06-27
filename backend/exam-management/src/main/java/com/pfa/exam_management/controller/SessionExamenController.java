@@ -56,6 +56,14 @@ public class SessionExamenController {
         return ResponseEntity.ok(sessionService.getSessionsSuspectes());
     }
 
+    // ─── GET /api/sessions/all ────────────────────────────────────────────────
+    // Admin peut voir toutes les sessions
+    @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<SessionExamen>> getAllSessions() {
+        return ResponseEntity.ok(sessionService.getAllSessions());
+    }
+
     // ─── GET /api/sessions/examen/{examenId} ──────────────────────────────────
     // Admin peut voir toutes les sessions d'un examen précis
     @GetMapping("/examen/{examenId}")

@@ -16,7 +16,7 @@ const AdminSurveillance = () => {
     const fetchSessions = async () => {
         try {
             setLoading(true);
-            const response = await api.get('/sessions/suspectes');
+            const response = await api.get('/sessions/all');
             // Trier par score de suspicion décroissant
             const rawData = Array.isArray(response.data)
                 ? response.data

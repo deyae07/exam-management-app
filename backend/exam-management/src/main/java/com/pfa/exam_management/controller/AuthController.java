@@ -58,13 +58,25 @@ public class AuthController {
                 .findByEmail(request.getEmail())
                 .orElseThrow();
 
+        // Eager-load filiere and semestre so they are available in the response
+        Filiere filiere = null;
+        com.pfa.exam_management.model.Semestre semestre = null;
+        if (utilisateur.getFiliere() != null && utilisateur.getFiliere().getId() != null) {
+            filiere = filiereRepository.findById(utilisateur.getFiliere().getId()).orElse(null);
+        }
+        if (utilisateur.getSemestre() != null && utilisateur.getSemestre().getId() != null) {
+            semestre = semestreRepository.findById(utilisateur.getSemestre().getId()).orElse(null);
+        }
+
         return ResponseEntity.ok(new LoginResponse(
                 token,
                 utilisateur.getId(),
                 utilisateur.getNom(),
                 utilisateur.getPrenom(),
                 utilisateur.getEmail(),
-                utilisateur.getRole()
+                utilisateur.getRole(),
+                filiere,
+                semestre
         ));
     }
 
